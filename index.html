@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Magazzino Cloud Pro</title>
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="tema.js"></script>
+</head>
+<body>
+
+  <!-- ===================================================================
+       SCHERMATA DI LOGIN (Email + Codice OTP)
+       Visibile finché non esiste una sessione valida in localStorage.
+       =================================================================== -->
+  <!-- HOME DI PRESENTAZIONE: facoltativa, si compila dal menu «Home pubblica» -->
+  <div id="homePubblica" class="home" hidden>
+    <header class="home-barra"><img class="logo-ente" alt="Logo" hidden><strong id="homeNome"></strong><button type="button" class="btn btn-primary" data-home-accedi>Accedi</button></header>
+    <section class="home-copertina" id="homeCopertina"><div><h1 id="homeTitolo"></h1><p id="homeSottotitolo"></p><div class="home-azioni"><button type="button" class="testata-btn cal-vai" id="calVai">Calendario donazioni</button><button type="button" class="testata-btn" data-home-accedi>Entra nel magazzino</button></div></div></section>
+    <section class="home-calendario" id="homeCalendario">
+      <h2 id="calTitolo"></h2><p id="calInfo"></p>
+      <article class="cal-prossima" id="calProssima"></article>
+      <div class="cal-corpo">
+        <div class="cal-mese"><div class="cal-testa"><button type="button" id="calPrima" aria-label="Mese precedente">‹</button><strong id="calMese" aria-live="polite"></strong><button type="button" id="calDopo" aria-label="Mese successivo">›</button></div><div class="cal-griglia" id="calGriglia"></div></div>
+        <div class="cal-elenco" id="calElenco"></div>
+      </div>
+    </section>
+    <main class="home-riquadri" id="homeRiquadri"></main>
+    <footer class="home-contatti" id="homeContatti"></footer>
+  </div>
+
+  <div id="loginScreen" class="login-screen">
+    <div class="login-box">
+      <img class="logo-ente" alt="Logo" hidden>
+      <div class="login-logo">📦 Magazzino <span class="cyan">Cloud</span></div>
+      <div class="login-subtitle">Accesso riservato agli utenti abilitati</div>
+
+      <!-- Passo 1: richiesta email -->
+      <div id="loginStepEmail" class="login-step active">
+        <form id="formLoginEmail">
+          <div class="form-group mb-3">
+            <label>Indirizzo Email</label>
+            <input type="email" id="loginEmail" placeholder="nome.cognome@azienda.it" required autocomplete="email">
+          </div>
+          <button type="submit" id="btnInviaOtp" class="btn btn-primary w-100">Invia Codice di Accesso</button>
+        </form>
+        <div class="login-hint">Riceverai un codice via email se il tuo indirizzo è abilitato.</div>
+      </div>
+
+      <!-- Passo 2: inserimento OTP -->
+      <div id="loginStepOtp" class="login-step">
+        <form id="formLoginOtp">
+          <div class="form-group mb-3">
+            <label>Codice ricevuto via Email</label>
+            <input type="text" id="loginOtp" class="otp-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="------" required autocomplete="one-time-code">
+          </div>
+          <button type="submit" id="btnVerificaOtp" class="btn btn-success w-100">Conferma e Accedi</button>
+        </form>
+        <div class="login-hint">
+          Codice inviato a <strong id="loginEmailRiepilogo"></strong>.
+          <button type="button" id="btnCambiaEmail" class="link-btn">Cambia indirizzo</button> ·
+          <button type="button" id="btnRinviaOtp" class="link-btn">Rinvia codice</button>
+        </div>
+      </div>
+
+      <div id="loginStatus" class="status-msg"></div>
+      <button type="button" id="btnTornaHome" class="link-btn" hidden>Torna alla presentazione</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       APPLICAZIONE (nascosta finché il login non è completato)
+       =================================================================== -->
+  <header class="topbar">
+    <button type="button" id="menuToggleBtn" class="menu-toggle-btn" aria-label="Apri menu">☰</button>
+    <img class="logo-ente" alt="Logo" hidden>
+    <div class="topbar-logo">📦 Magazzino <span class="cyan">Cloud</span></div>
+  </header>
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+  <div id="app">
+    <aside class="sidebar">
+      <button type="button" id="sidebarCloseBtn" class="sidebar-close-btn" aria-label="Chiudi menu">&times;</button>
+      <img class="logo-ente" alt="Logo" hidden>
+      <div class="logo">📦 Magazzino <span class="cyan">Cloud</span></div>
+      <div class="user-badge">
+        <div class="user-name" id="userBadgeNome" style="font-size:14px; font-weight:600; margin-bottom:2px; display:none;"></div>
+        <div class="user-mail" id="userBadgeEmail"></div>
+        <div class="user-role" id="userBadgeRuolo"></div>
+      </div>
+      <nav class="nav-menu">
+        <button class="nav-btn active" data-tab="dashboard"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6V4h-6zM4 20h6v-3H4z"/></svg>Dashboard</button>
+        <button class="nav-btn" data-tab="giacenze"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg>Giacenze</button>
+        <button class="nav-btn" data-tab="carico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>Carico Merci</button>
+        <button class="nav-btn" data-tab="scarico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14V3M8 7l4-4 4 4M4 16v4h16v-4"/></svg>Scarico Merci</button>
+        <button class="nav-btn" data-tab="storico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4.500l3 2"/></svg>Registro Storico</button>
+        <button class="nav-btn" data-tab="esporta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg>Export & Cloud</button>
+        <button class="nav-btn admin-only" data-tab="home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home pubblica</button>
+        <button class="nav-btn admin-only" data-tab="impostazioni"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Impostazioni</button>
+      </nav>
+      <div style="margin-top:auto; display:flex; flex-direction:column; gap:10px;">
+        <fieldset class="temi">
+          <legend>I miei colori</legend>
+          <div class="temi-pallini">
+            <button type="button" class="tema-btn" data-tema="azzurro" title="Azzurro e bianco" aria-label="Azzurro e bianco"></button>
+            <button type="button" class="tema-btn" data-tema="salvia" title="Verde salvia" aria-label="Verde salvia" style="--c:145"></button>
+            <button type="button" class="tema-btn" data-tema="lavanda" title="Lavanda" aria-label="Lavanda" style="--c:258"></button>
+            <button type="button" class="tema-btn" data-tema="sabbia" title="Sabbia" aria-label="Sabbia" style="--c:34"></button>
+            <button type="button" class="tema-btn" data-tema="rosa" title="Rosa antico" aria-label="Rosa antico" style="--c:345"></button>
+            <button type="button" class="tema-btn" data-tema="sera" title="Sera (scuro)" aria-label="Sera (scuro)"></button>
+            <button type="button" class="tema-btn" data-tema="mio" title="Tonalità a scelta" aria-label="Tonalità a scelta"></button>
+          </div>
+          <input type="range" id="temaTonalita" min="0" max="359" aria-label="Tonalità a scelta">
+        </fieldset>
+        <button type="button" id="btnLogout" class="btn btn-secondary btn-sm">🚪 Esci</button>
+        <div id="versioneInfo" style="display:none; font-size:11px; color:var(--red); text-align:center; border:1px solid var(--red); border-radius:6px; padding:6px;"></div>
+        <div style="font-size:11px; color:var(--text-muted); text-align:center;">
+          v12.12 • Google Sheet
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div id="tab-dashboard" class="tab-content active">
+        <header class="testata">
+          <svg class="testata-logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 42 13v21L24 44 6 34V13z"/><path d="M6 13l18 10 18-10M24 23v21M15 8.500l18 10v8"/></svg>
+          <div class="testata-testo"><h2>Situazione del magazzino</h2><p id="testataData"></p></div>
+          <div class="testata-azioni">
+            <button type="button" class="testata-btn" data-vai="carico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>Nuovo carico</button>
+            <button type="button" class="testata-btn" data-vai="scarico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14V3M8 7l4-4 4 4M4 16v4h16v-4"/></svg>Nuovo scarico</button>
+          </div>
+        </header>
+
+        <div id="datiNonAggiornati" role="alert" style="display:none; color:var(--red); border:1px solid var(--red); border-radius:8px; padding:12px; margin-bottom:16px;"></div>
+
+        <div class="cruscotto"><div id="numeriMagazzino"></div><div id="alertsPanel"></div></div>
+        <section id="categorieBox" class="box-categorie" style="display:none;"><h3>Pezzi per categoria</h3><div id="categorieFascia" class="fascia"></div><div id="categorieLegenda" class="legenda"></div></section>
+
+        <div class="pannelli">
+        <div id="scadenzePrioritarieBox" class="box-priorita" style="display:none;">
+          <h3 style="color:var(--text-main); font-size:17px; margin:0 0 4px 0; display:flex; align-items:center; gap:8px;">Da usare per primi e scaduti</h3>
+          <p style="color:var(--text-muted); font-size:12px; margin:0 0 12px 0;">Dal più urgente al meno urgente.</p>
+          <div id="scadenzePrioritarieDettaglio" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+        <div class="box-scorta">
+          <h3 style="color:var(--text-main); font-size:16px; margin-bottom:12px; display:flex; align-items:center; gap:8px;">Articoli sotto la scorta minima</h3>
+          <div id="sottoScortaDettaglio" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+        </div>
+      </div>
+
+      <div id="tab-giacenze" class="tab-content">
+        <h2>Giacenze correnti</h2>
+        <div class="barra-giacenze">
+          <input type="text" id="cercaGiacenze" aria-label="Filtra le giacenze" placeholder="Filtra per codice, descrizione, categoria o lotto">
+          <div class="barra-stampe">
+            <button id="btnStampaPDF" class="btn btn-secondary btn-sm">📄 Stampa PDF Giacenze</button>
+            <button id="btnStampaPdfSottoScorta" class="btn btn-secondary btn-sm">📉 Stampa PDF Sottoscorta</button>
+            <button id="btnInviaNotificaScadenze" class="btn btn-secondary btn-sm admin-only">📧 Invia Notifica Scadenze</button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table id="tabellaGiacenze">
+            <thead>
+              <tr>
+                <th>Codice</th>
+                <th>Descrizione Articolo</th>
+                <th>Categoria</th>
+                <th>Lotto Attivo</th>
+                <th id="thGiacenzeScadenza" style="cursor:pointer; color:var(--cyan);">Scadenza <span class="sort-icon"></span></th>
+                <th style="text-align:right;">Quantità</th>
+                <th>Ultimo Aggiornamento</th>
+                <th style="text-align:center; width:150px;">Movimenti</th>
+                <th style="text-align:center; width:140px;">Azioni Anagrafica</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-carico" class="tab-content">
+        <h2>📥 Registrazione Ingresso Merci (Carico)</h2>
+        <p style="color:var(--text-muted); margin-bottom:20px;">L'inserimento incrementa la giacenza esistente o crea un nuovo lotto se la scadenza differisce.</p>
+        <form id="formCarico" class="modern-form">
+          <div class="form-group">
+            <label>Codice Articolo <span style="color:var(--red);">*</span></label>
+            <input type="text" id="caricoCodice" maxlength="50" placeholder="Es. ART-001" required>
+          </div>
+          <div class="form-group">
+            <label>Descrizione Prodotto <span style="color:var(--red);">*</span></label>
+            <input type="text" id="caricoDescrizione" maxlength="200" placeholder="Es. Guanti in Nitrile" required>
+          </div>
+          <div class="form-group">
+            <label>Categoria / Tipo <span style="color:var(--red);">*</span></label>
+            <select id="caricoTipo" required>
+              <option value="Farmaco">Farmaco</option>
+              <option value="Presidi">Presidi</option>
+              <option value="Alimentari">Alimentari</option>
+              <option value="Varie">Varie</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>
+              Numero di Lotto
+              <span id="caricoLottoObbligo" style="color:var(--red);">*</span>
+              <span id="caricoLottoFacoltativoHint" style="color:var(--text-muted); font-weight:400; display:none;">(Facoltativo per questa categoria)</span>
+            </label>
+            <input type="text" id="caricoLotto" maxlength="50" placeholder="Es. L24059" required>
+          </div>
+          <div class="form-group">
+            <label>Data di Scadenza <span style="color:var(--red);">*</span></label>
+            <input type="date" id="caricoScadenza" required>
+          </div>
+          <div class="form-group">
+            <label>Quantità da Caricare <span style="color:var(--red);">*</span></label>
+            <input type="number" id="caricoQuantita" min="1" placeholder="Es. 50" required>
+          </div>
+          <div class="form-group">
+            <label>Soglia Scorta Minima <span style="color:var(--text-muted);">(Opzionale)</span></label>
+            <input type="number" id="caricoScortaMinima" min="0" placeholder="Es. 20">
+          </div>
+          <div class="form-group full">
+            <label>Note dell'Operazione</label>
+            <input type="text" id="caricoNote" maxlength="500" placeholder="Es. Ordine Fornitore X o causale carico">
+          </div>
+          <div class="form-group full" style="margin-top:12px; display:flex; gap:12px;">
+            <button type="submit" class="btn btn-success">📥 Conferma Carico Merci</button>
+            <button type="button" id="btnResetCarico" class="btn btn-secondary">🔄 Reset Campi</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="tab-scarico" class="tab-content">
+        <h2>📤 Registrazione Uscita Merci (Scarico)</h2>
+        <p style="color:var(--text-muted); margin-bottom:20px;">Utilizza la tendina di selezione rapida per precompilare i dati del lotto disponibile a magazzino.</p>
+
+        <div style="background:var(--bg-soft); border:1px dashed var(--cyan); padding:16px; border-radius:8px; margin-bottom:24px;">
+          <label style="display:block; font-size:13px; font-weight:600; color:var(--cyan); margin-bottom:8px;">1. Selezione Rapida Articolo Disponibile:</label>
+          <select id="selectScaricoRapido" style="width:100%; padding:10px; background:var(--bg-card); border:1px solid var(--border); border-radius:6px; color:var(--text-main); font-family:inherit;"></select>
+        </div>
+
+        <form id="formScarico" class="modern-form">
+          <div class="form-group">
+            <label>Codice Articolo <span style="color:var(--red);">*</span></label>
+            <input type="text" id="inputScaricoCodice" maxlength="50" placeholder="Es. ART-001" required>
+          </div>
+          <div class="form-group">
+            <label>Numero di Lotto <span style="color:var(--text-muted);">(Consigliato per tracciabilità)</span></label>
+            <input type="text" id="inputScaricoLotto" maxlength="50" placeholder="Es. L24059">
+          </div>
+          <div class="form-group">
+            <label>Quantità da Scaricare <span style="color:var(--red);">*</span></label>
+            <input type="number" id="scaricoQuantita" min="1" placeholder="Es. 10" required>
+          </div>
+          <div class="form-group">
+            <label for="scaricoCausale">Causale <span style="color:var(--red);">*</span></label>
+            <select id="scaricoCausale" required>
+              <option value="">-- Scegli la causale --</option>
+              <option>Consegna</option>
+              <option>Uso interno</option>
+              <option>Evento</option>
+              <option>Reso</option>
+              <option>Smaltimento</option>
+              <option>Altro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="scaricoDestinatario">Destinatario / Reparto <span id="scaricoDestinatarioObbligo" style="color:var(--red); display:none;">*</span></label>
+            <input type="text" id="scaricoDestinatario" maxlength="100" placeholder="Es. Ambulatorio, Sezione di..., fornitore">
+          </div>
+          <div class="form-group">
+            <label for="scaricoNote">Note</label>
+            <input type="text" id="scaricoNote" maxlength="500" placeholder="Es. Richiesta del 12 marzo">
+          </div>
+          <div class="form-group full" style="margin-top:12px;">
+            <button type="submit" class="btn btn-primary">📤 Conferma Scarico Merci</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="tab-storico" class="tab-content">
+        <h2>📋 Registro Storico Movimenti</h2>
+        <p style="color:var(--text-muted); margin-bottom:16px;">Visualizza, filtra e ordina lo storico completo delle operazioni di magazzino.</p>
+
+        <form id="formFiltroStorico" style="background:var(--bg-soft); padding:16px; border:1px solid var(--border); border-radius:8px; display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; margin-bottom:20px;">
+          <div style="flex:1; min-width:180px;">
+            <label style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px; font-weight:600;">Cerca (codice, lotto, causale, destinatario...):</label>
+            <input type="text" id="storicoFiltroRicerca" placeholder="Es. Guanti oppure L24059" style="width:100%; padding:8px; border:1px solid var(--border); border-radius:6px; background:var(--bg-input); color:var(--text-main);">
+          </div>
+
+          <div style="flex:1; min-width:220px;">
+            <label style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px; font-weight:600;">Tipo Operazione:</label>
+            <select id="storicoFiltroOperazione" style="width:100%; padding:8px; border:1px solid var(--border); border-radius:6px; background:var(--bg-input); color:var(--text-main);">
+              <option value="DEFAULT">CARICO / SCARICO (Default)</option>
+              <option value="GESTIONE">Solo MODIFICA / ELIMINAZIONE</option>
+              <option value="TUTTO">Mostra Tutte le Operazioni</option>
+            </select>
+          </div>
+
+          <div style="flex:1; min-width:180px;">
+            <label style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px; font-weight:600;">Ordinamento Data:</label>
+            <select id="storicoFiltroOrdine" style="width:100%; padding:8px; border:1px solid var(--border); border-radius:6px; background:var(--bg-input); color:var(--text-main);">
+              <option value="desc">Più recenti prima (Decrescente)</option>
+              <option value="asc">Più vecchi prima (Crescente)</option>
+            </select>
+          </div>
+
+          <div style="min-width:130px;">
+            <label style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px; font-weight:600;">Dal:</label>
+            <input type="date" id="storicoDal" style="width:100%; padding:8px; border:1px solid var(--border); border-radius:6px; background:var(--bg-input); color:var(--text-main);">
+          </div>
+          <div style="min-width:130px;">
+            <label style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px; font-weight:600;">Al:</label>
+            <input type="date" id="storicoAl" style="width:100%; padding:8px; border:1px solid var(--border); border-radius:6px; background:var(--bg-input); color:var(--text-main);">
+          </div>
+
+          <div style="display:flex; gap:10px;">
+            <button type="submit" class="btn btn-primary" style="padding:9px 16px;">🔍 Filtra</button>
+            <button type="button" id="btnResetStorico" class="btn btn-secondary" style="padding:9px 16px;">🔄 Reset</button>
+          </div>
+        </form>
+
+        <div class="table-wrapper">
+          <table id="tabellaStorico">
+            <thead>
+              <tr>
+                <th id="thStoricoData" style="cursor:pointer;">Data e Ora <span class="sort-icon">▼</span></th>
+                <th>Movimento</th>
+                <th>Codice</th>
+                <th>Descrizione</th>
+                <th>Categoria</th>
+                <th>Lotto</th>
+                <th>Scadenza</th>
+                <th style="text-align:right;">Q.tà</th>
+                <th style="text-align:right;">Giac. Res.</th>
+                <th>Causale / Utente / Note</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; justify-content:center; align-items:center; gap:16px; margin-top:16px; flex-wrap:wrap;">
+          <button type="button" id="btnCaricaAltriStorico" class="btn btn-secondary" style="display:none;">⬇️ Carica altre</button>
+          <span id="storicoContatore" style="color:var(--text-muted); font-size:13px;"></span>
+        </div>
+      </div>
+
+      <div id="tab-esporta" class="tab-content">
+        <h2>💾 Esportazione Dati & Cloud Backup</h2>
+        <p style="color:var(--text-muted); margin-bottom:24px;">Esporta i log in formato Excel/CSV o gestisci i punti di ripristino su Google Drive.</p>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:20px; margin-bottom:32px;">
+          <div style="background:var(--bg-card); border:1px solid var(--border); padding:20px; border-radius:10px;">
+            <h4 style="color:var(--text-main); margin-bottom:8px;">📥 Scarica Report CSV</h4>
+            <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">Estrai file pronti per Microsoft Excel completi di codici e lotti correnti.</p>
+            <button id="btnExportGiacenze" class="btn btn-secondary" style="width:100%; margin-bottom:12px;">📊 Esporta Giacenze Attive</button>
+
+            <form id="formExportStorico" style="border-top:1px solid var(--border); padding-top:12px; margin-top:12px;">
+              <label style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px;">Filtra per codice, descrizione, lotto, utente o note (facoltativo):</label>
+              <input type="text" id="exportStoricoCodice" placeholder="Es. ART-01 oppure Guanti" style="width:100%; padding:6px; background:var(--bg-input); border:1px solid var(--border); border-radius:4px; color:var(--text-main); margin-bottom:10px; font-size:13px;">
+              <div style="display:flex; gap:10px; margin-bottom:10px;"><div style="min-width:130px;">
+            <label style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px; font-weight:600;">Dal:</label>
+            <input type="date" id="exportDal" style="width:100%; padding:8px; border:1px solid var(--border); border-radius:6px; background:var(--bg-input); color:var(--text-main);">
+          </div><div style="min-width:130px;">
+            <label style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px; font-weight:600;">Al:</label>
+            <input type="date" id="exportAl" style="width:100%; padding:8px; border:1px solid var(--border); border-radius:6px; background:var(--bg-input); color:var(--text-main);">
+          </div></div>
+              <button type="submit" class="btn btn-secondary" style="width:100%;">📜 Esporta Registro Movimenti</button>
+            </form>
+          </div>
+
+          <div class="admin-only" style="background:var(--bg-card); border:1px solid var(--border); padding:20px; border-radius:10px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <h4 style="color:var(--text-main); margin-bottom:8px;">🔗 Database Sorgente (Solo Admin)</h4>
+              <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">Accedi direttamente al file Google Sheet per modifiche di configurazione avanzate.</p>
+            </div>
+            <a id="linkSheet" href="#" target="_blank" class="btn btn-primary" style="text-align:center; text-decoration:none; display:block; width:100%;">🟢 Apri Google Sheet</a>
+          </div>
+        </div>
+
+        <div class="admin-only" style="background:var(--bg-card); border:1px solid var(--border); padding:20px; border-radius:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
+            <div>
+              <h4 style="color:var(--text-main);">🛡️ Punti di Ripristino Strutturali (Solo Admin)</h4>
+              <p style="color:var(--text-muted); font-size:13px;">Crea o ripristina istantaneamente uno stato del database archiviato nella cartella di Drive.</p>
+            </div>
+            <button id="btnCreaBackup" class="btn btn-success">🛡️ Genera Punto di Ripristino</button>
+          </div>
+          <div class="table-wrapper" style="max-height:250px; overflow-y:auto;">
+            <table id="tabellaBackup">
+              <thead>
+                <tr>
+                  <th>Nome File Backup</th>
+                  <th>Data Creazione</th>
+                  <th style="text-align:right;">Azioni Database</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-home" class="tab-content admin-only">
+        <h2>Home pubblica</h2>
+        <p style="color:var(--text-muted); margin-bottom:20px;">Pagina di presentazione mostrata prima dell'accesso. È visibile a chiunque apra l'indirizzo: non scrivere dati riservati.</p>
+        <form id="formHome" class="modern-form">
+          <div class="form-group full"><label style="display:flex; align-items:center; gap:8px;"><input type="checkbox" id="homeAttiva"> Mostra la home di presentazione</label>
+            <small style="color:var(--text-muted);">Se è spenta si apre direttamente la pagina di accesso. I contenuti restano salvati.</small></div>
+          <div class="form-group full"><label for="hTitolo">Titolo</label><input type="text" id="hTitolo" maxlength="120" placeholder="Es. Magazzino solidale"></div><div class="form-group full"><label for="hSottotitolo">Sottotitolo</label><input type="text" id="hSottotitolo" maxlength="300" placeholder=""></div><div class="form-group full home-immagine" data-indice="0"><label>Immagine di copertina</label><img alt="Anteprima immagine" hidden><div class="logo-azioni"><input type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" class="btn btn-secondary btn-sm" data-scegli>Scegli immagine</button><button type="button" class="btn btn-secondary btn-sm" data-togli hidden>Togli</button></div></div>
+          <h3 class="full home-separa">Riquadro 1</h3><div class="form-group full"><label for="hTit1">Titolo</label><input type="text" id="hTit1" maxlength="100" placeholder=""></div><div class="form-group full"><label for="hTxt1">Testo</label><textarea id="hTxt1" maxlength="2000" rows="4"></textarea></div><div class="form-group full home-immagine" data-indice="1"><label>Immagine</label><img alt="Anteprima immagine" hidden><div class="logo-azioni"><input type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" class="btn btn-secondary btn-sm" data-scegli>Scegli immagine</button><button type="button" class="btn btn-secondary btn-sm" data-togli hidden>Togli</button></div></div>
+          <h3 class="full home-separa">Riquadro 2</h3><div class="form-group full"><label for="hTit2">Titolo</label><input type="text" id="hTit2" maxlength="100" placeholder=""></div><div class="form-group full"><label for="hTxt2">Testo</label><textarea id="hTxt2" maxlength="2000" rows="4"></textarea></div><div class="form-group full home-immagine" data-indice="2"><label>Immagine</label><img alt="Anteprima immagine" hidden><div class="logo-azioni"><input type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" class="btn btn-secondary btn-sm" data-scegli>Scegli immagine</button><button type="button" class="btn btn-secondary btn-sm" data-togli hidden>Togli</button></div></div>
+          <h3 class="full home-separa">Riquadro 3</h3><div class="form-group full"><label for="hTit3">Titolo</label><input type="text" id="hTit3" maxlength="100" placeholder=""></div><div class="form-group full"><label for="hTxt3">Testo</label><textarea id="hTxt3" maxlength="2000" rows="4"></textarea></div><div class="form-group full home-immagine" data-indice="3"><label>Immagine</label><img alt="Anteprima immagine" hidden><div class="logo-azioni"><input type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" class="btn btn-secondary btn-sm" data-scegli>Scegli immagine</button><button type="button" class="btn btn-secondary btn-sm" data-togli hidden>Togli</button></div></div>
+          <h3 class="full home-separa">Calendario delle donazioni</h3>
+          <div class="form-group full"><label style="display:flex; align-items:center; gap:8px;"><input type="checkbox" id="calAttivo"> Mostra il calendario nella home</label>
+            <small style="color:var(--text-muted);">Le date passate spariscono da sole dalla pagina pubblica.</small></div>
+          <div class="form-group full"><label for="hCalTitolo">Titolo</label><input type="text" id="hCalTitolo" maxlength="100" placeholder="Calendario delle donazioni"></div>
+          <div class="form-group full"><label for="hCalInfo">Informazioni per chi dona</label><textarea id="hCalInfo" maxlength="2000" rows="4"></textarea></div>
+          <div class="full" id="calRighe"></div>
+          <div class="form-group full"><div class="logo-azioni"><button type="button" id="btnAggiungiData" class="btn btn-secondary">Aggiungi una data</button></div></div>
+          <h3 class="full home-separa">Contatti</h3><div class="form-group full"><label for="hIndirizzo">Indirizzo</label><input type="text" id="hIndirizzo" maxlength="200" placeholder=""></div><div class="form-group full"><label for="hOrari">Orari</label><input type="text" id="hOrari" maxlength="200" placeholder=""></div><div class="form-group full"><label for="hTelefono">Telefono</label><input type="text" id="hTelefono" maxlength="40" placeholder=""></div><div class="form-group full"><label for="hEmail">Email</label><input type="text" id="hEmail" maxlength="120" placeholder=""></div>
+          <div class="form-group full logo-azioni" style="flex-direction:row;"><button type="submit" id="btnSalvaHome" class="btn btn-primary">Salva</button><button type="button" id="btnAnteprimaHome" class="btn btn-secondary">Anteprima</button></div>
+        </form>
+      </div>
+
+      <div id="tab-impostazioni" class="tab-content admin-only">
+        <h2>⚙️ Impostazioni di Sistema</h2>
+        <p style="color:var(--text-muted); margin-bottom:20px;">Configura i parametri operativi generali dell'applicazione.</p>
+        <section class="logo-box">
+          <h3>Logo</h3>
+          <p>Compare nella pagina di accesso e in tutte le schermate, per tutti gli utenti. PNG, JPG, WEBP o SVG: viene ridotto da solo.</p>
+          <div class="logo-anteprima"><img class="logo-ente" alt="Logo" hidden><span id="logoVuoto">Nessun logo caricato</span></div>
+          <div class="logo-azioni">
+            <input type="file" id="fileLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+            <button type="button" id="btnScegliLogo" class="btn btn-primary">Carica logo</button>
+            <button type="button" id="btnRimuoviLogo" class="btn btn-secondary" style="display:none;">Rimuovi</button>
+          </div>
+        </section>
+        <form id="formImpostazioni" class="modern-form" style="max-width:500px;">
+          <div class="form-group full">
+            <label>Soglia Pre-Avviso Scadenza Lotti (Giorni)</label>
+            <input type="number" name="giorniAvviso" min="1" max="365" required style="width:100%;">
+            <small style="color:var(--text-muted); margin-top:4px; display:block;">Determina quanti giorni prima una giacenza debba essere evidenziata come "In Scadenza" (arancione) nei widget di controllo.</small>
+          </div>
+          <div class="form-group full" style="margin-top:12px;">
+            <label>Soglia Priorità di Utilizzo (Giorni)</label>
+            <input type="number" name="giorniPriorita" min="1" max="365" required style="width:100%;">
+            <small style="color:var(--text-muted); margin-top:4px; display:block;">Entro questi giorni dalla scadenza, un lotto viene evidenziato in ROSSO e segnalato per primo (email e Dashboard): va usato con priorità rispetto agli altri lotti dello stesso articolo. Deve essere minore o uguale alla Soglia Pre-Avviso.</small>
+          </div>
+          <div class="form-group full" style="margin-top:12px;">
+            <label style="display:flex; align-items:center; gap:8px;"><input type="checkbox" name="notificheAttive" style="width:auto;"> Riepilogo giornaliero via email agli Amministratori</label>
+            <small style="color:var(--text-muted); margin-top:4px; display:block;">Lotti scaduti o in scadenza e articoli sotto scorta. Se non c'è nulla da segnalare non parte nessuna email.</small>
+          </div>
+          <div class="form-group full" style="margin-top:12px;">
+            <label>Ora dell'invio (0-23)</label>
+            <input type="number" name="oraNotifica" min="0" max="23" required style="width:100%;">
+          </div>
+          <div class="form-group full" style="margin-top:12px;">
+            <button type="submit" class="btn btn-primary">💾 Salva Impostazioni</button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <div id="modaleModificaArticolo" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>✏️ Modifica Anagrafica Articolo</h3>
+        <button type="button" class="modal-close" id="closeModaleModifica">&times;</button>
+      </div>
+      <form id="formModificaArticolo" class="modern-form">
+        <div class="form-group full">
+          <label>Codice Articolo</label>
+          <input type="text" id="modificaCodice" disabled style="opacity:0.6; cursor:not-allowed;">
+        </div>
+        <div class="form-group full">
+          <label>Descrizione Prodotto</label>
+          <input type="text" id="modificaDescrizione" maxlength="200" required>
+        </div>
+        <div class="form-group">
+          <label>Categoria / Tipo</label>
+          <select id="modificaTipo" required>
+            <option value="Farmaco">Farmaco</option>
+            <option value="Presidi">Presidi</option>
+            <option value="Alimentari">Alimentari</option>
+            <option value="Varie">Varie</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Soglia Scorta Minima</label>
+          <input type="number" id="modificaScortaMinima" min="0">
+        </div>
+        <div class="form-group full">
+          <label>Note</label>
+          <input type="text" id="modificaNote" maxlength="500" placeholder="Note facoltative">
+        </div>
+        <div class="form-group full" style="flex-direction:row; gap:12px; justify-content:flex-end; margin-top:16px;">
+          <button type="button" class="btn btn-secondary" id="btnAnnullaModaleModifica">Annulla</button>
+          <button type="submit" class="btn btn-success">💾 Salva Modifiche</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
