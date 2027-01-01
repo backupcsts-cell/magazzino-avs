@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Magazzino Cloud Pro</title>
+  <title>Magazzino</title>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="stylesheet" href="style.css">
@@ -34,7 +34,7 @@
   <div id="loginScreen" class="login-screen">
     <div class="login-box">
       <img class="logo-ente" alt="Logo" hidden>
-      <div class="login-logo">📦 Magazzino <span class="cyan">Cloud</span></div>
+      <div class="login-logo"><span aria-hidden="true">📦</span> <span class="nome-magazzino">Magazzino</span></div>
       <div class="login-subtitle">Accesso riservato agli utenti abilitati</div>
 
       <!-- Passo 1: richiesta email -->
@@ -76,7 +76,7 @@
   <header class="topbar">
     <button type="button" id="menuToggleBtn" class="menu-toggle-btn" aria-label="Apri menu">☰</button>
     <img class="logo-ente" alt="Logo" hidden>
-    <div class="topbar-logo">📦 Magazzino <span class="cyan">Cloud</span></div>
+    <div class="topbar-logo"><span aria-hidden="true">📦</span> <span class="nome-magazzino">Magazzino</span></div>
   </header>
   <div id="sidebarOverlay" class="sidebar-overlay"></div>
 
@@ -84,7 +84,7 @@
     <aside class="sidebar">
       <button type="button" id="sidebarCloseBtn" class="sidebar-close-btn" aria-label="Chiudi menu">&times;</button>
       <img class="logo-ente" alt="Logo" hidden>
-      <div class="logo">📦 Magazzino <span class="cyan">Cloud</span></div>
+      <div class="logo"><span aria-hidden="true">📦</span> <span class="nome-magazzino">Magazzino</span></div>
       <div class="user-badge">
         <div class="user-name" id="userBadgeNome" style="font-size:14px; font-weight:600; margin-bottom:2px; display:none;"></div>
         <div class="user-mail" id="userBadgeEmail"></div>
@@ -433,6 +433,14 @@
         <h2>⚙️ Impostazioni di Sistema</h2>
         <p style="color:var(--text-muted); margin-bottom:20px;">Configura i parametri operativi generali dell'applicazione.</p>
         <section class="logo-box">
+          <h3>Nome del magazzino</h3>
+          <p class="nota-campo">Compare nella pagina di accesso, nel menu, nei PDF e nelle email.</p>
+          <form id="formNome" class="logo-azioni">
+            <input type="text" id="campoNome" maxlength="40" placeholder="Magazzino" aria-label="Nome del magazzino" style="flex:1;min-width:200px;">
+            <button type="submit" id="btnSalvaNome" class="btn btn-primary">Salva nome</button>
+          </form>
+        </section>
+        <section class="logo-box">
           <h3>Logo</h3>
           <p>Compare nella pagina di accesso e in tutte le schermate, per tutti gli utenti. PNG, JPG, WEBP o SVG: viene ridotto da solo.</p>
           <div class="logo-anteprima"><img class="logo-ente" alt="Logo" hidden><span id="logoVuoto">Nessun logo caricato</span></div>
@@ -454,8 +462,13 @@
             <small style="color:var(--text-muted); margin-top:4px; display:block;">Entro questi giorni dalla scadenza, un lotto viene evidenziato in ROSSO e segnalato per primo (email e Dashboard): va usato con priorità rispetto agli altri lotti dello stesso articolo. Deve essere minore o uguale alla Soglia Pre-Avviso.</small>
           </div>
           <div class="form-group full" style="margin-top:12px;">
-            <label style="display:flex; align-items:center; gap:8px;"><input type="checkbox" name="notificheAttive" style="width:auto;"> Riepilogo giornaliero via email agli Amministratori</label>
-            <small style="color:var(--text-muted); margin-top:4px; display:block;">Lotti scaduti o in scadenza e articoli sotto scorta. Se non c'è nulla da segnalare non parte nessuna email.</small>
+            <label style="display:flex; align-items:center; gap:8px;"><input type="checkbox" name="notificheAttive" style="width:auto;"> Riepilogo giornaliero via email</label>
+            <small style="color:var(--text-muted); margin-top:4px; display:block;">Lotti scaduti o in scadenza e articoli sotto scorta. Arriva agli Amministratori e agli indirizzi in CCN qui sotto. Se non c'è nulla da segnalare non parte nessuna email.</small>
+          </div>
+          <div class="form-group full" style="margin-top:12px;">
+            <label for="campoDestinatari">CCN: altri destinatari del riepilogo</label>
+            <textarea id="campoDestinatari" name="destinatari" rows="2" maxlength="1100" placeholder="responsabile@esempio.it, magazzino@esempio.it" style="width:100%;"></textarea>
+            <small style="color:var(--text-muted); margin-top:4px; display:block;">Separa più indirizzi con una virgola: nome@esempio.it, altro@esempio.it (massimo 10). Nessuno vede gli indirizzi degli altri. Chi è in CCN riceve solo il riepilogo: per entrare nel programma serve un utente.</small>
           </div>
           <div class="form-group full" style="margin-top:12px;">
             <label>Ora dell'invio (0-23)</label>

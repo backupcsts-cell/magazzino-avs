@@ -621,6 +621,8 @@ function init() {
     if (inputNotifiche) inputNotifiche.checked = data.config.NotificheAttive === '1';
     const inputOra = document.querySelector('#formImpostazioni [name=oraNotifica]');
     if (inputOra) inputOra.value = data.config.OraNotifica;
+    const inputDest = document.getElementById('campoDestinatari');
+    if (inputDest && data.config.DestinatariEmail !== undefined) inputDest.value = data.config.DestinatariEmail;
     const linkSheet = document.getElementById('linkSheet');
     if (linkSheet && data.spreadsheetUrl) linkSheet.href = data.spreadsheetUrl;
     mostraDatiNonAggiornati_('');
@@ -1213,7 +1215,7 @@ if (btnInviaNotificaScadenze) {
         btnInviaNotificaScadenze.disabled = false;
         btnInviaNotificaScadenze.textContent = '📧 Invia Notifica Scadenze';
         if (res.inviata) {
-          alert(`Notifica inviata a ${res.destinatari} amministratore/i (${res.totaleSegnalati} prodotto/i segnalati).` +
+          alert(`Notifica inviata a ${res.destinatari} destinatario/i (${res.totaleSegnalati} prodotto/i segnalati).` +
             (res.nonRecapitati ? `\n\nATTENZIONE: ${res.nonRecapitati} destinatario/i NON raggiunto/i (vedi Esecuzioni in Apps Script).` : ''));
         } else {
           alert(res.motivo || 'Nessuna notifica inviata.');
@@ -1638,7 +1640,8 @@ if (formImpostazioni) {
       .salvaImpostazioniScadenza({
         giorniAvviso: giorni, giorniPriorita: giorniPriorita,
         notificheAttive: this.querySelector('[name=notificheAttive]').checked,
-        oraNotifica: this.querySelector('[name=oraNotifica]').value
+        oraNotifica: this.querySelector('[name=oraNotifica]').value,
+        destinatari: this.querySelector('[name=destinatari]').value
       });
   });
 }
@@ -1916,9 +1919,27 @@ function eseguiEliminaArticolo(codice, descrizione) {
       lettore.readAsDataURL(file);
     });
   }
+  // NOME DEL MAGAZZINO: si legge insieme al logo; l'ultimo visto appare subito.
+  let nomeSalvato_ = false;
+  const campoNome_ = document.getElementById('campoNome'), btnSalvaNome_ = document.getElementById('btnSalvaNome');
+  function mostraNome_(nome) {
+    const n = nome || 'Magazzino';
+    document.querySelectorAll('.nome-magazzino').forEach(e => { e.textContent = n; });
+    document.title = n; // usato anche dai report PDF
+    if (document.activeElement !== campoNome_) campoNome_.value = n;
+    try { localStorage.setItem('mc_nome', n); } catch (e) {}
+  }
+  try { mostraNome_(localStorage.getItem('mc_nome')); } catch (e) {}
+  document.getElementById('formNome').addEventListener('submit', e => {
+    e.preventDefault(); btnSalvaNome_.disabled = true;
+    callApi('salvaNome', { nome: campoNome_.value })
+      .then(r => { nomeSalvato_ = true; mostraNome_(r.nome); campoNome_.value = r.nome; alert('Nome aggiornato.'); })
+      .catch(err => alert('Nome non salvato: ' + err.message))
+      .finally(() => { btnSalvaNome_.disabled = false; });
+  });
   let logoSalvato_ = false; // una lettura partita prima di un salvataggio non deve rimettere il logo vecchio
   try { mostraLogo_(localStorage.getItem('mc_logo') || ''); } catch (e) {}
-  grezzoFetch_('getLogo', {}, false).then(r => { if (!logoSalvato_) mostraLogo_((r && r.logo) || ''); }).catch(() => {});
+  grezzoFetch_('getLogo', {}, false).then(r => { if (!logoSalvato_) mostraLogo_((r && r.logo) || ''); if (!nomeSalvato_ && r && r.nome) mostraNome_(r.nome); }).catch(() => {});
 
   const fileLogo_ = document.getElementById('fileLogo'), btnScegliLogo_ = document.getElementById('btnScegliLogo'), btnRimuoviLogo_ = document.getElementById('btnRimuoviLogo');
   function salvaLogo_(dati, messaggio) {

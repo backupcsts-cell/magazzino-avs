@@ -70,14 +70,14 @@
       /** Garantisce lo spazio richiesto; restituisce true se ha cambiato pagina. */
       spazio(h) { if (d.y + h <= FONDO) return false; d.pagina(); return true; },
       chiudi() {
-        pagine.forEach((q, i) => { p = q; d.linea(M, H - 38, W - M, H - 38, C.riga); d.testo('Magazzino Cloud Pro', M, H - 25, 8, C.tenue); d.testo(`Pagina ${i + 1} di ${pagine.length}`, W - M, H - 25, 8, C.tenue, false, 'd'); });
+        pagine.forEach((q, i) => { p = q; d.linea(M, H - 38, W - M, H - 38, C.riga); d.testo(o.nome || 'Magazzino', M, H - 25, 8, C.tenue); d.testo(`Pagina ${i + 1} di ${pagine.length}`, W - M, H - 25, 8, C.tenue, false, 'd'); });
         const ogg = [], img = o.logo, t = s => '(' + byte(s).replace(/[\\()]/g, '\\$&') + ')', adesso = o.adesso;
         const font = b => `<</Type/Font/Subtype/Type1/BaseFont/Helvetica${b ? '-Bold' : ''}/Encoding/WinAnsiEncoding/FirstChar 32/LastChar 255/Widths[${LARGHEZZE[b ? 'b' : 'n'].join(' ')}]/FontDescriptor ${b ? 7 : 6} 0 R>>`;
         const descr = b => `<</Type/FontDescriptor/FontName/Helvetica${b ? '-Bold' : ''}/Flags 32/FontBBox[-170 -228 1003 962]/ItalicAngle 0/Ascent 718/Descent -207/CapHeight 718/StemV ${b ? 140 : 88}>>`;
         const primo = img ? 9 : 8;
         ogg[1] = '<</Type/Catalog/Pages 2 0 R/Lang(it-IT)/ViewerPreferences<</DisplayDocTitle true>>>>';
         ogg[2] = `<</Type/Pages/Count ${pagine.length}/Kids[${pagine.map((_, i) => primo + 2 * i + ' 0 R').join(' ')}]>>`;
-        ogg[3] = `<</Title${t(o.titolo + ' ' + adesso.slice(0, 10))}/Creator(Magazzino Cloud Pro)/Producer(Magazzino Cloud Pro)/CreationDate(D:${adesso.slice(6, 10)}${adesso.slice(3, 5)}${adesso.slice(0, 2)}${adesso.slice(11, 13)}${adesso.slice(14, 16)}00)>>`;
+        ogg[3] = `<</Title${t(o.titolo + ' ' + adesso.slice(0, 10))}/Creator${t(o.nome || 'Magazzino')}/Producer${t(o.nome || 'Magazzino')}/CreationDate(D:${adesso.slice(6, 10)}${adesso.slice(3, 5)}${adesso.slice(0, 2)}${adesso.slice(11, 13)}${adesso.slice(14, 16)}00)>>`;
         ogg[4] = font(false); ogg[5] = font(true); ogg[6] = descr(false); ogg[7] = descr(true);
         if (img) ogg[8] = `<</Type/XObject/Subtype/Image/Width ${img.w}/Height ${img.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.jpeg.length}>>\nstream\n${img.jpeg}\nendstream`;
         pagine.forEach((q, i) => {
@@ -225,7 +225,7 @@
   /** Crea il report e lo scarica con un nome leggibile. tipo: 'giacenze' oppure 'sottoScorta'. */
   function scarica(tipo, dati) {
     const el = document.documentElement, st = getComputedStyle(el), sera = el.dataset.tema === 'sera', due = n => String(n).padStart(2, '0'), a = new Date();
-    const opz = { h: sera ? 205 : parseFloat(st.getPropertyValue('--h')) || 0, s: sera ? 42 : parseFloat(st.getPropertyValue('--s')) || 42, adesso: `${due(a.getDate())}/${due(a.getMonth() + 1)}/${a.getFullYear()} ${due(a.getHours())}:${due(a.getMinutes())}` };
+    const opz = { nome: document.title, h: sera ? 205 : parseFloat(st.getPropertyValue('--h')) || 0, s: sera ? 42 : parseFloat(st.getPropertyValue('--s')) || 42, adesso: `${due(a.getDate())}/${due(a.getMonth() + 1)}/${a.getFullYear()} ${due(a.getHours())}:${due(a.getMinutes())}` };
     const img = document.querySelector('.logo-ente[src]');
     return logoJpeg(img && img.getAttribute('src')).then(logo => {
       opz.logo = logo; const url = URL.createObjectURL(new Blob([API[tipo](dati, opz)], { type: 'application/pdf' })), l = document.createElement('a');
