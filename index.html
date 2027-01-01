@@ -18,7 +18,7 @@
   <!-- HOME DI PRESENTAZIONE: facoltativa, si compila dal menu «Home pubblica» -->
   <div id="homePubblica" class="home" hidden>
     <header class="home-barra"><img class="logo-ente" alt="Logo" hidden><strong id="homeNome"></strong><button type="button" class="btn btn-primary" data-home-accedi>Accedi</button></header>
-    <section class="home-copertina" id="homeCopertina"><div><h1 id="homeTitolo"></h1><p id="homeSottotitolo"></p><div class="home-azioni"><button type="button" class="testata-btn cal-vai" id="calVai">Calendario donazioni</button><button type="button" class="testata-btn" data-home-accedi>Entra nel magazzino</button></div></div></section>
+    <section class="home-copertina" id="homeCopertina"><div><h1 id="homeTitolo"></h1><p id="homeSottotitolo"></p><div class="home-azioni"><button type="button" class="testata-btn cal-vai" id="calVai">Calendario donazioni</button></div></div></section>
     <section class="home-calendario" id="homeCalendario">
       <h2 id="calTitolo"></h2><p id="calInfo"></p>
       <article class="cal-prossima" id="calProssima"></article>
@@ -66,7 +66,7 @@
       </div>
 
       <div id="loginStatus" class="status-msg"></div>
-      <button type="button" id="btnTornaHome" class="link-btn" hidden>Torna alla presentazione</button>
+      <button type="button" id="btnTornaHome" class="link-btn" hidden>Torna alla home</button>
     </div>
   </div>
 
@@ -114,6 +114,7 @@
           </div>
           <input type="range" id="temaTonalita" min="0" max="359" aria-label="Tonalità a scelta">
         </fieldset>
+        <button type="button" id="btnVaiHome" class="btn btn-secondary btn-sm" hidden>🏠 Torna alla home</button>
         <button type="button" id="btnLogout" class="btn btn-secondary btn-sm">🚪 Esci</button>
         <div id="versioneInfo" style="display:none; font-size:11px; color:var(--red); text-align:center; border:1px solid var(--red); border-radius:6px; padding:6px;"></div>
         <div style="font-size:11px; color:var(--text-muted); text-align:center;">
@@ -156,8 +157,8 @@
         <div class="barra-giacenze">
           <input type="text" id="cercaGiacenze" aria-label="Filtra le giacenze" placeholder="Filtra per codice, descrizione, categoria o lotto">
           <div class="barra-stampe">
-            <button id="btnStampaPDF" class="btn btn-secondary btn-sm">📄 Stampa PDF Giacenze</button>
-            <button id="btnStampaPdfSottoScorta" class="btn btn-secondary btn-sm">📉 Stampa PDF Sottoscorta</button>
+            <button id="btnStampaPDF" class="btn btn-secondary btn-sm">📄 PDF Giacenze</button>
+            <button id="btnStampaPdfSottoScorta" class="btn btn-secondary btn-sm">📉 PDF Sotto scorta</button>
             <button id="btnInviaNotificaScadenze" class="btn btn-secondary btn-sm admin-only">📧 Invia Notifica Scadenze</button>
           </div>
         </div>
@@ -509,6 +510,7 @@
   </div>
 
   <script src="config.js"></script>
+  <script src="report-pdf.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -24,6 +24,7 @@
   // ---------------------------------------------------------------------
 
   const loginScreen = document.getElementById('loginScreen');
+  let vistaDaStoria_ = false; // vero mentre si segue Avanti/Indietro: non si aggiungono altre voci
   const loginStepEmail = document.getElementById('loginStepEmail');
   const loginStepOtp = document.getElementById('loginStepOtp');
   const loginStatus = document.getElementById('loginStatus');
@@ -264,6 +265,11 @@
     if (topbarEl) topbarEl.classList.add('visible');
 
     avviaApp_();
+    aggiornaVoceHome_();
+    // Ricaricando la pagina si resta dove si era; altrimenti si parte dalla Dashboard.
+    const scheda = schedaPermessa_(location.hash.slice(1));
+    if (scheda && !scheda.classList.contains('active')) { vistaDaStoria_ = true; scheda.click(); vistaDaStoria_ = false; }
+    segnaVista_(scheda ? scheda.dataset.tab : 'dashboard', true);
   }
 
   // ---------------------------------------------------------------------
@@ -306,8 +312,6 @@
     getStoricoMovimenti: (a) => callApi('getStoricoMovimenti', { query: a[0], filtroOperazione: a[1], offset: a[2], limit: a[3], ordine: a[4], ancora: a[5], dal: a[6], al: a[7] }),
     esportaGiacenzeCSV: () => callApi('esportaGiacenzeCSV'),
     esportaStoricoCSV: (a) => callApi('esportaStoricoCSV', { filtroCodice: a[0], dal: a[1], al: a[2] }),
-    generaHtmlPdfGiacenze: () => callApi('generaHtmlPdfGiacenze'),
-    generaHtmlPdfSottoScorta: () => callApi('generaHtmlPdfSottoScorta'),
     salvaGiorniAvviso: (a) => callApi('salvaGiorniAvviso', { giorni: a[0] }),
     salvaGiorniPriorita: (a) => callApi('salvaGiorniPriorita', { giorni: a[0] }),
     salvaImpostazioniScadenza: (a) => callApi('salvaImpostazioniScadenza', a[0]),
@@ -510,6 +514,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
     this.classList.add('active');
     document.getElementById('tab-' + this.dataset.tab).classList.add('active');
+    segnaVista_(this.dataset.tab);
     
     // BUGFIX v12.8: mancava il controllo IS_ADMIN (a differenza di ogni altro punto del file
     // che gestisce funzionalità riservate agli Admin, vedi es. renderizzaTabellaGiacenze). Il
@@ -1021,14 +1026,7 @@ function renderizzaTabellaGiacenze(elenco, alerts) {
   });
 }
 
-// LOGICA AZIONE PULSANTE PDF
-// BUGFIX: era collegato a google.script.run...generaPDFGiacenze(), funzione MAI esistita
-// nel backend (Export.js espone generaHtmlPdfGiacenze(), che restituisce il contenuto HTML
-// del report da stampare, non un URL da aprire) — ogni click produceva quindi un errore.
-// Il pulsante "Stampa PDF" che funzionava davvero era solo quello duplicato/orfano
-// (ora rimosso da Index.html), collegato alla funzione eseguiStampaPdfGiacenze() più sotto
-// in questo stesso file. Ora l'unico pulsante rimasto (quello corretto in Dashboard) usa
-// quella stessa funzione, già corretta e funzionante.
+// PULSANTE PDF GIACENZE
 const btnStampaPDF = document.getElementById('btnStampaPDF');
 if (btnStampaPDF) {
   btnStampaPDF.addEventListener('click', eseguiStampaPdfGiacenze);
@@ -1812,49 +1810,18 @@ if (formModifica) {
   });
 }
 
-/**
- * STAMPA REPORT (Giacenze / Sottoscorta)
- * v10: window.open() veniva chiamato DOPO la risposta di rete, cioè fuori dal gesto
- * dell'utente: i popup blocker (Safari/iOS in particolare) lo bloccavano e `win` era null,
- * con un TypeError silenzioso. Ora la finestra si apre SUBITO al click (con un messaggio di
- * attesa) e viene riempita quando arriva il report; se il browser la blocca lo si segnala.
- */
-function stampaReport_(btnId, testoBtn, azione) {
-  const btn = document.getElementById(btnId);
-  const win = window.open('', '_blank');
-  if (!win) {
-    alert('Il browser ha bloccato la finestra di stampa. Consenti i popup per questo sito e riprova.');
-    return;
-  }
-  win.document.write('<p style="font-family:sans-serif;padding:20px;">Generazione del report in corso...</p>');
-  if (btn) { btn.disabled = true; btn.textContent = '⏱️ Generazione...'; }
-  const ripristinaBtn = () => { if (btn) { btn.disabled = false; btn.textContent = testoBtn; } };
-
+/** REPORT PDF: dati freschi dal server, documento creato nel browser (report-pdf.js) e scaricato. */
+function scaricaReport_(btnId, tipo) {
+  const btn = document.getElementById(btnId), testo = btn.textContent;
+  btn.disabled = true; btn.textContent = '⏱️ Preparazione...';
+  const fine = err => { btn.disabled = false; btn.textContent = testo; if (err) alert('Errore nella creazione del PDF: ' + err.message); };
   google.script.run
-    .withSuccessHandler(htmlContent => {
-      ripristinaBtn();
-      win.document.open();
-      win.document.write(htmlContent);
-      win.document.close();
-      // Il report prende la tinta del tema scelto; con "sera" resta chiaro, per la stampa.
-      const stile = getComputedStyle(document.documentElement);
-      if (document.documentElement.dataset.tema !== 'sera') ['--h', '--s'].forEach(v => win.document.documentElement.style.setProperty(v, stile.getPropertyValue(v)));
-      setTimeout(() => { win.focus(); win.print(); }, 500);
-    })
-    .withFailureHandler(err => {
-      ripristinaBtn();
-      try { win.close(); } catch (e) {}
-      alert('Errore nella generazione PDF: ' + err.message);
-    })[azione]();
+    .withSuccessHandler(dati => { Promise.resolve().then(() => window.ReportPdf.scarica(tipo, dati)).then(() => fine(), fine); })
+    .withFailureHandler(fine)
+    .getDashboard();
 }
-
-function eseguiStampaPdfGiacenze() {
-  stampaReport_('btnStampaPDF', '📄 Stampa PDF Giacenze', 'generaHtmlPdfGiacenze');
-}
-
-function eseguiStampaPdfSottoScorta() {
-  stampaReport_('btnStampaPdfSottoScorta', '📉 Stampa PDF Sottoscorta', 'generaHtmlPdfSottoScorta');
-}
+function eseguiStampaPdfGiacenze() { scaricaReport_('btnStampaPDF', 'giacenze'); }
+function eseguiStampaPdfSottoScorta() { scaricaReport_('btnStampaPdfSottoScorta', 'sottoScorta'); }
 
 const btnStampaPdfSottoScorta = document.getElementById('btnStampaPdfSottoScorta');
 if (btnStampaPdfSottoScorta) {
@@ -1971,6 +1938,27 @@ function eseguiEliminaArticolo(codice, descrizione) {
   // HOME DI PRESENTAZIONE: pubblica e facoltativa. L'ultima vista resta sul dispositivo e appare subito.
   const homeEl_ = document.getElementById('homePubblica'), IMMAGINE_ = /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+\/]+={0,2}$/;
   const el_ = (tag, testo) => { const x = document.createElement(tag); if (testo) x.textContent = testo; return x; };
+  /* AVANTI E INDIETRO DEL BROWSER: ogni vista (home, accesso, schede) lascia una voce nella cronologia. */
+  function segnaVista_(v, alPostoDi) {
+    if (vistaDaStoria_ || (!alPostoDi && history.state && history.state.vista === v)) return;
+    history[alPostoDi ? 'replaceState' : 'pushState']({ vista: v }, '', '#' + v);
+  }
+  function schedaPermessa_(nome) {
+    const b = /^[a-z]+$/.test(nome || '') && document.querySelector(`.nav-btn[data-tab="${nome}"]`);
+    return b && !(b.classList.contains('admin-only') && document.body.dataset.role !== 'Admin') ? b : null;
+  }
+  const dentro_ = () => appEl.classList.contains('visible'), homeAccesa_ = () => !!(homeCorrente_ && homeCorrente_.attiva);
+  function aggiornaVoceHome_() { document.getElementById('btnVaiHome').hidden = !homeAccesa_(); }
+  window.addEventListener('popstate', ev => {
+    let v = (ev.state && ev.state.vista) || location.hash.slice(1); if (v === 'anteprima') v = 'home';
+    vistaDaStoria_ = true;
+    try {
+      if (homeEl_.classList.contains('anteprima')) chiudiAnteprima_();
+      if (v === 'presentazione' && homeAccesa_()) mostraHome_(homeCorrente_);
+      else if (dentro_()) { homeEl_.hidden = true; const b = schedaPermessa_(v); if (b && !b.classList.contains('active')) b.click(); }
+      else vaiAlLogin_();
+    } finally { vistaDaStoria_ = false; }
+  });
   let homeCorrente_ = null, homeSalvata_ = false, homeModulo_ = ['', '', '', ''];
   /* Calendario: solo date da oggi in poi; il giorno scelto filtra l'elenco. */
   let calEventi_ = [], calMese_ = '', calScelto_ = '';
@@ -2059,24 +2047,34 @@ function eseguiEliminaArticolo(codice, descrizione) {
     });
     piede.hidden = !piede.childNodes.length;
   }
-  function vaiAlLogin_() {
+  function vaiAlLogin_(alPostoDi) {
     homeEl_.hidden = true; loginScreen.style.display = '';
-    document.getElementById('btnTornaHome').hidden = !(homeCorrente_ && homeCorrente_.attiva);
-    document.getElementById('loginEmail').focus();
+    document.getElementById('btnTornaHome').hidden = !homeAccesa_();
+    document.getElementById('loginEmail').focus(); segnaVista_('accesso', !!alPostoDi);
   }
-  function mostraHome_(h) { disegnaHome_(h); homeEl_.hidden = false; loginScreen.style.display = 'none'; }
+  function mostraHome_(h, alPostoDi) {
+    disegnaHome_(h); homeEl_.classList.toggle('sopra', dentro_()); homeEl_.hidden = false; homeEl_.scrollTop = 0; loginScreen.style.display = 'none';
+    document.querySelectorAll('[data-home-accedi]').forEach(b => { b.textContent = dentro_() ? 'Torna al magazzino' : b.dataset.testo; });
+    segnaVista_('presentazione', !!alPostoDi);
+  }
   function chiudiAnteprima_() { homeEl_.classList.remove('anteprima'); homeEl_.hidden = true; document.querySelectorAll('[data-home-accedi]').forEach(b => { b.textContent = b.dataset.testo; }); }
   document.querySelectorAll('[data-home-accedi]').forEach(b => {
     b.dataset.testo = b.textContent;
-    b.addEventListener('click', () => homeEl_.classList.contains('anteprima') ? chiudiAnteprima_() : vaiAlLogin_());
+    b.addEventListener('click', () => {
+      if (homeEl_.classList.contains('anteprima')) { if (history.state && history.state.vista === 'anteprima') history.back(); else chiudiAnteprima_(); }
+      else if (dentro_()) { homeEl_.hidden = true; segnaVista_(document.querySelector('.nav-btn.active').dataset.tab); }
+      else vaiAlLogin_();
+    });
   });
-  document.getElementById('btnTornaHome').addEventListener('click', () => mostraHome_(homeCorrente_));
-  function ricordaHome_(h) { homeCorrente_ = h; try { localStorage.setItem('mc_home', JSON.stringify(h)); } catch (e) { try { localStorage.removeItem('mc_home'); } catch (x) {} } }
+  ['btnTornaHome', 'btnVaiHome'].forEach(id => document.getElementById(id).addEventListener('click', () => mostraHome_(homeCorrente_)));
+  function ricordaHome_(h) { homeCorrente_ = h; aggiornaVoceHome_(); try { localStorage.setItem('mc_home', JSON.stringify(h)); } catch (e) { try { localStorage.removeItem('mc_home'); } catch (x) {} } }
 
   const sessioneIniziale_ = leggiSessione_();
-  if (!(sessioneIniziale_ && sessioneIniziale_.token)) {
-    try { homeCorrente_ = JSON.parse(localStorage.getItem('mc_home')); } catch (e) {}
-    if (homeCorrente_ && homeCorrente_.attiva) mostraHome_(homeCorrente_);
+  try { homeCorrente_ = JSON.parse(localStorage.getItem('mc_home')); } catch (e) {}
+  if (sessioneIniziale_ && sessioneIniziale_.token) { // già dentro: la home si aggiorna con calma, serve solo a «Torna alla home»
+    setTimeout(() => grezzoFetch_('getHome', {}, false).then(h => { if (!homeSalvata_ && h) ricordaHome_(h); }).catch(() => {}), 2500);
+  } else {
+    if (homeAccesa_()) mostraHome_(homeCorrente_, true); else segnaVista_('accesso', true);
     const primaVisita = !homeCorrente_, sblocca = () => document.body.classList.remove('in-attesa');
     if (primaVisita) { document.body.classList.add('in-attesa'); setTimeout(sblocca, 5000); } // evita di mostrare l'accesso e subito dopo la home
     grezzoFetch_('getHome', {}, false).then(h => {
@@ -2084,9 +2082,9 @@ function eseguiEliminaArticolo(codice, descrizione) {
       ricordaHome_(h);
       if (appEl.classList.contains('visible')) return;
       const staEntrando = document.getElementById('loginEmail').value || document.getElementById('loginStepOtp').classList.contains('active');
-      if (!h.attiva) { if (!homeEl_.hidden) vaiAlLogin_(); document.getElementById('btnTornaHome').hidden = true; }
+      if (!h.attiva) { if (!homeEl_.hidden) vaiAlLogin_(true); document.getElementById('btnTornaHome').hidden = true; }
       else if (!homeEl_.hidden) disegnaHome_(h);
-      else if (primaVisita && !staEntrando) mostraHome_(h);
+      else if (primaVisita && !staEntrando) mostraHome_(h, true);
       else document.getElementById('btnTornaHome').hidden = false;
     }).catch(() => {}).finally(sblocca);
   }
@@ -2157,6 +2155,7 @@ function eseguiEliminaArticolo(codice, descrizione) {
   document.getElementById('btnAnteprimaHome').addEventListener('click', () => {
     disegnaHome_(leggiModuloHome_()); homeEl_.classList.add('anteprima'); homeEl_.hidden = false; homeEl_.scrollTop = 0;
     document.querySelectorAll('[data-home-accedi]').forEach(b => { b.textContent = 'Chiudi anteprima'; });
+    segnaVista_('anteprima');
   });
   formHome_.addEventListener('submit', ev => {
     ev.preventDefault();

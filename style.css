@@ -270,7 +270,7 @@ input:focus, select:focus { outline: none; border-color: var(--primary); box-sha
 /* HOME DI PRESENTAZIONE */
 .home { width: 100%; height: 100vh; overflow-y: auto; background: var(--bg-main); }
 .home[hidden], .home [hidden], .home-immagine [hidden] { display: none; }
-.home.anteprima { position: fixed; inset: 0; z-index: 1300; }
+.home.anteprima, .home.sopra { position: fixed; inset: 0; z-index: 1300; }
 body.in-attesa .login-screen { visibility: hidden; }
 .home-barra { display: flex; align-items: center; gap: 14px; padding: 12px 6vw; background: var(--bg-card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 2; }
 .home-barra .logo-ente { max-width: 150px; height: 48px; } .home-barra strong { font-size: 17px; } .home-barra .btn { margin-left: auto; flex: none; }
@@ -289,7 +289,7 @@ body.in-attesa .login-screen { visibility: hidden; }
 textarea { background: var(--bg-input); border: 1px solid var(--border-input); padding: 10px 12px; border-radius: 9px; color: var(--text-main); font: inherit; font-size: 15px; width: 100%; resize: vertical; }
 textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 #btnTornaHome { display: block; margin: 16px auto 0; } #btnTornaHome[hidden] { display: none; }
-@media (max-width: 860px) { .home { height: auto; min-height: 100vh; } .home.anteprima { height: 100vh; } .home-copertina { min-height: 360px; padding: 40px 6vw; } .home-copertina p { font-size: 17px; } .home-riquadri { padding: 28px 6vw; } textarea { font-size: 16px; } }
+@media (max-width: 860px) { .home { height: auto; min-height: 100vh; } .home.anteprima, .home.sopra { height: 100vh; } .home-copertina { min-height: 360px; padding: 40px 6vw; } .home-copertina p { font-size: 17px; } .home-riquadri { padding: 28px 6vw; } textarea { font-size: 16px; } }
 
 /* CALENDARIO DELLE DONAZIONI */
 .home-calendario { padding: 44px 6vw; background: var(--bg-soft); border-top: 1px solid var(--border); }
@@ -347,3 +347,5 @@ textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 
 .cal-voce { align-items: center; } .cal-voce time { width: 82px; padding: 8px 0 10px; border-radius: 12px; background: var(--red-soft); } .cal-voce time b { font-size: 38px; line-height: 1.05; } .cal-voce time span { font-size: 14px; font-weight: 700; }
 .cal-voce strong { font-size: 18px; } .cal-voce strong::first-letter { text-transform: uppercase; } .cal-voce span { font-size: 15px; } .cal-griglia > * { min-height: 44px; } .cal-griglia button { font-size: 18px; }
 @media (max-width: 860px) { .cal-prossima { gap: 16px; padding: 18px; align-items: flex-start; } .cal-prossima time { min-width: 84px; padding: 9px 8px 11px; } .cal-prossima time b { font-size: 48px; } .cal-prossima time span { font-size: 15px; } .cal-prossima p { font-size: 16px; } .cal-voce { gap: 14px; padding: 12px; } .cal-voce time { width: 70px; } .home-azioni .testata-btn { justify-content: center; flex: 1 1 100%; } }
+#btnVaiHome[hidden] { display: none; }
+@media (min-width: 861px) { body:has(.home.sopra:not([hidden])), body:has(.home.anteprima:not([hidden])) { overflow: hidden; } }
