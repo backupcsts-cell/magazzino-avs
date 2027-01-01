@@ -44,6 +44,7 @@
   // codice in 10 minuti) invece di far credere che la mail sia partita. Restituisce il testo da mostrare, o '' se tutto ok.
   function messaggioRichiestaOtp_(res) {
     if (res && res.bloccato) return 'Troppi tentativi errati: accesso bloccato per 15 minuti. Riprova più tardi.';
+    if (res && res.complessivo) return 'In questo momento non si possono inviare altri codici: riprova tra un\'ora. Se ne hai appena ricevuto uno, puoi usarlo.';
     if (res && res.limitato) return 'Hai richiesto troppi codici: attendi qualche minuto prima di richiederne un altro (usa l\'ultimo ricevuto).';
     return '';
   }
