@@ -59,10 +59,10 @@
   const TIMEOUT_DEFAULT_MS_ = 60 * 1000;
   const TIMEOUT_LETTURA_MS_ = 120 * 1000; // v12: letture (init/dashboard) più tolleranti: avvio a freddo di Apps Script + molti dati
   const TIMEOUT_LUNGO_MS_ = 5 * 60 * 1000;
-  const AZIONI_LUNGHE_ = ['backupManuale', 'ripristinaBackup'];
+  const AZIONI_LUNGHE_ = ['backupManuale', 'ripristinaBackup', 'anteprimaBackup'];
   // v12: azioni di sola lettura: timeout esteso e UN nuovo tentativo automatico se scadono o la
   // rete cade (sono sicure da ripetere; il secondo tentativo trova spesso cache già calde).
-  const AZIONI_LETTURA_ = ['init', 'getDashboard', 'getGiacenze', 'getProdotti', 'getAlerts', 'getStoricoMovimenti', 'getLogo', 'getHome', 'elencoBackup'];
+  const AZIONI_LETTURA_ = ['init', 'getDashboard', 'getGiacenze', 'getProdotti', 'getAlerts', 'getStoricoMovimenti', 'getLogo', 'getHome', 'elencoBackup', 'impostazioniBackup', 'anteprimaBackup', 'elencoRipristini'];
   const AZIONI_DI_SCRITTURA_ = ['eseguiCarico', 'eseguiScarico', 'salvaModificaArticolo', 'eliminaArticoloCompleto', 'salvaGiorniAvviso', 'salvaGiorniPriorita', 'salvaImpostazioniScadenza', 'ripristinaBackup'];
 
   function grezzoFetch_(action, params, richiedeToken) {
@@ -526,6 +526,8 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
     // console ad ogni apertura del tab).
     if (this.dataset.tab === 'esporta' && IS_ADMIN && document.getElementById('tabellaBackup')) {
       aggiornaListaBackup();
+      caricaImpostazioniBackup_();
+      caricaRipristini_();
     }
     if (this.dataset.tab === 'storico') {
       // BUGFIX: qui veniva sempre passata una stringa vuota, azzerando in silenzio
@@ -1668,7 +1670,7 @@ function aggiornaListaBackup() {
       // file (dataset + event delegation) invece di un handler inline.
       tr.dataset.backupId = b.id;
       tr.innerHTML = `
-        <td><span style="font-size:13px; font-weight:500;">${escapeHtml(b.nome)}</span></td>
+        <td><strong class="backup-tipo">${/^Backup_Auto_/.test(b.nome) ? 'Automatico' : /^Backup_Emergenza_/.test(b.nome) ? 'Di emergenza' : 'Manuale'}</strong><span class="backup-nome">${escapeHtml(b.nome)}</span></td>
         <td><span style="font-family:monospace; font-size:11px; color:var(--text-muted);">${dStr}</span></td>
         <td style="text-align:right; white-space:nowrap;">
           <a href="${escapeHtml(b.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="padding:2px 8px; font-size:12px; text-decoration:none; display:inline-block; margin-right:4px;">👁️ Esamina</a>
@@ -1704,56 +1706,93 @@ if (btnCreaBackup) {
     btnCreaBackup.disabled = true; btnCreaBackup.textContent = 'Generazione copia...';
     google.script.run
       .withSuccessHandler(res => {
-        btnCreaBackup.disabled = false; btnCreaBackup.textContent = '🛡️ Genera Punto di Ripristino';
+        btnCreaBackup.disabled = false; btnCreaBackup.textContent = '🛡️ Crea backup adesso';
         if (res.ok) { alert(`Copia creata con successo:\n"${res.nome}"`); aggiornaListaBackup(); }
       })
       .withFailureHandler(err => {
-        btnCreaBackup.disabled = false; btnCreaBackup.textContent = '🛡️ Genera Punto di Ripristino';
+        btnCreaBackup.disabled = false; btnCreaBackup.textContent = '🛡️ Crea backup adesso';
         alert('Errore: ' + err.message);
       })
       .backupManuale();
   });
 }
 
-function eseguiRipristinoBackup(id) {
-  const conferma = confirm("Il ripristino sostituirà Prodotti, Giacenze e Movimenti con quelli del backup (verrà creata prima una copia di emergenza). Utenti e impostazioni non cambiano. Procedere?");
-  if (!conferma) return;
-
-  const overlay = document.createElement('div');
-  overlay.style.position = 'fixed'; overlay.style.inset = '0'; overlay.style.background = 'rgba(0,0,0,0.8)';
-  overlay.style.color = '#fff'; overlay.style.display = 'flex'; overlay.style.alignItems = 'center';
-  overlay.style.justifyContent = 'center'; overlay.style.zIndex = '9999'; overlay.style.fontSize = '18px';
-  overlay.innerHTML = '<div><strong>🔄 Ripristino in corso... Non chiudere la pagina.</strong></div>';
-  document.body.appendChild(overlay);
-
-  google.script.run
-    .withSuccessHandler(res => {
-      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-      // v10: il backend restituiva {ok:true} mentre qui si controllava res.success: dopo un
-      // ripristino riuscito non compariva nessun messaggio e i dati non venivano ricaricati.
-      if (res && (res.ok || res.success)) {
-        alert('Ripristino completato!' +
-          '\n\nRipristinati: Prodotti, Giacenze e Movimenti. Utenti, sessioni e impostazioni NON sono state toccate.' +
-          (res.backupEmergenza ? '\n\nCopia di emergenza dello stato precedente: ' + res.backupEmergenza : ''));
-        // BUGFIX: le web app di Apps Script girano sempre in un iframe sandboxato su
-        // un'origine diversa da quella del frame superiore (script.google.com vs
-        // *.googleusercontent.com). window.top.location.reload() è un accesso
-        // cross-origin bloccato dal browser: la chiamata falliva silenziosamente in
-        // console e la pagina non si aggiornava mai davvero dopo un ripristino riuscito.
-        // Si riusa qui lo stesso pattern già in uso altrove nel file (es. dopo
-        // salvaGiorniAvviso): richiamare init() per ricaricare tutti i dati dal server
-        // senza mai toccare window.top.
-        init();
-        const navDashboard = document.querySelector('.nav-btn[data-tab="dashboard"]');
-        if (navDashboard) navDashboard.click();
-      }
-    })
-    .withFailureHandler(err => {
-      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-      alert('Errore critico: ' + err.message);
-    })
-    .ripristinaBackup(id);
+// RIPRISTINO GUIDATO: prima il confronto tra dati attuali e backup, poi una conferma esplicita.
+let ripScelto_ = null, ripInCorso_ = false;
+function chiudiRipristino_() {
+  if (ripInCorso_) return;
+  ripScelto_ = null;
+  document.getElementById('modaleRipristino').classList.remove('active');
 }
+function eseguiRipristinoBackup(id) {
+  const el = i => document.getElementById(i), corpo = el('ripCorpo');
+  ripScelto_ = id;
+  corpo.innerHTML = '<p>Leggo il contenuto del backup...</p>';
+  el('ripConsenso').hidden = true; el('ripConferma').value = ''; el('btnConfermaRipristino').disabled = true; el('btnConfermaRipristino').textContent = 'Ripristina';
+  el('modaleRipristino').classList.add('active');
+  callApi('anteprimaBackup', { fileId: id }).then(a => {
+    if (ripScelto_ !== id) return; // finestra chiusa o altro backup scelto nel frattempo
+    const n = v => Number(v).toLocaleString('it-IT'), giorno = v => (v ? new Date(v.replace(' ', 'T')).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : 'nessuno');
+    const riga = (nome, x, y) => `<tr><th scope="row">${nome}</th><td>${x}</td><td${x === y ? '' : ' class="diverso"'}>${y}</td></tr>`;
+    corpo.innerHTML = `<p>Backup del <strong>${escapeHtml(new Date(a.data).toLocaleString('it-IT'))}</strong></p>
+      <table class="rip-confronto"><thead><tr><td></td><th scope="col">Adesso</th><th scope="col">Nel backup</th></tr></thead><tbody>
+      ${riga('Articoli', n(a.adesso.articoli), n(a.backup.articoli))}${riga('Lotti', n(a.adesso.lotti), n(a.backup.lotti))}${riga('Pezzi', n(a.adesso.pezzi), n(a.backup.pezzi))}${riga('Movimenti', n(a.adesso.movimenti), n(a.backup.movimenti))}${riga('Ultimo movimento', giorno(a.adesso.ultimo), giorno(a.backup.ultimo))}</tbody></table>
+      ${a.movimentiDopo ? `<p class="rip-avviso">${a.movimentiDopo === 1 ? 'Un movimento registrato' : n(a.movimentiDopo) + ' movimenti registrati'} dopo questo backup non ci ${a.movimentiDopo === 1 ? 'sarà' : 'saranno'} più.</p>` : ''}
+      <p>Cambiano solo articoli, giacenze e storico. Utenti, impostazioni, logo e home restano come sono. Prima viene creata una copia di emergenza, per tornare indietro.</p>`;
+    el('ripConsenso').hidden = false;
+  }).catch(err => { if (ripScelto_ === id) corpo.innerHTML = `<p class="rip-avviso">Backup non leggibile: ${escapeHtml(err.message)}</p>`; });
+}
+document.querySelectorAll('[data-rip-chiudi]').forEach(b => b.addEventListener('click', chiudiRipristino_));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') chiudiRipristino_(); });
+const ripConfermato_ = () => document.getElementById('ripConferma').value.trim().toUpperCase() === 'CONFERMA';
+document.getElementById('ripConferma').addEventListener('input', () => { document.getElementById('btnConfermaRipristino').disabled = !ripConfermato_(); });
+document.getElementById('btnConfermaRipristino').addEventListener('click', e => {
+  const btn = e.target, id = ripScelto_;
+  if (!id || ripInCorso_ || !ripConfermato_()) return;
+  ripInCorso_ = true; btn.disabled = true; btn.textContent = 'Ripristino in corso, non chiudere...'; document.getElementById('ripConferma').disabled = true;
+  const fine = () => { ripInCorso_ = false; document.getElementById('ripConferma').disabled = false; chiudiRipristino_(); };
+  callApi('ripristinaBackup', { fileId: id }).then(res => {
+    fine();
+    alert('Ripristino completato. Articoli, giacenze e storico sono quelli del backup.' + (res.registrato ? '' : '\n\nAttenzione: non è stato possibile annotarlo nel registro dei ripristini.') + (res.backupEmergenza ? '\n\nPer tornare a com\'era prima, ripristina la copia di emergenza:\n' + res.backupEmergenza : ''));
+    init(); // ricarica tutto dal server
+    const nav = document.querySelector('.nav-btn[data-tab="dashboard"]');
+    if (nav) nav.click();
+  }).catch(err => { fine(); alert('Ripristino non riuscito: ' + err.message); });
+});
+
+// REGISTRO DEI RIPRISTINI
+function caricaRipristini_() {
+  const tbody = document.querySelector('#tabellaRipristini tbody'), messaggio = t => { tbody.innerHTML = `<tr><td colspan="4">${escapeHtml(t)}</td></tr>`; };
+  messaggio('Lettura in corso...');
+  callApi('elencoRipristini').then(r => {
+    if (!r.length) return messaggio('Nessun ripristino eseguito.');
+    tbody.innerHTML = r.map(x => `<tr><td>${escapeHtml(new Date(x.data.replace(' ', 'T')).toLocaleString('it-IT'))}</td><td>${escapeHtml(x.utente)}</td><td class="backup-nome">${escapeHtml(x.backup)}</td><td class="backup-nome">${escapeHtml(x.emergenza)}</td></tr>`).join('');
+  }).catch(err => messaggio('Registro non letto: ' + err.message));
+}
+
+// BACKUP AUTOMATICO
+const formBackup_ = document.getElementById('formBackup');
+function mostraBackup_(i) {
+  const c = formBackup_.elements;
+  c.attivo.checked = i.attivo; c.frequenza.value = i.frequenza; c.ora.value = i.ora; c.copie.value = i.copie;
+  const s = document.getElementById('bkStato');
+  s.textContent = i.errore || (i.attivo ? 'Attivo: ' + (i.frequenza === 'settimana' ? 'ogni settimana' : 'ogni giorno') + ', dalle ore ' + i.ora + '. Restano le ultime ' + i.copie + ' copie automatiche.' : 'Spento: le copie si creano solo a mano.');
+  s.classList.toggle('errore', !!i.errore);
+}
+function caricaImpostazioniBackup_() {
+  const btn = formBackup_.querySelector('button');
+  callApi('impostazioniBackup').then(i => { mostraBackup_(i); btn.disabled = false; })
+    .catch(err => { document.getElementById('bkStato').textContent = 'Impostazioni non lette: ' + err.message; });
+}
+formBackup_.addEventListener('submit', e => {
+  e.preventDefault();
+  const c = formBackup_.elements, btn = formBackup_.querySelector('button');
+  btn.disabled = true;
+  callApi('salvaImpostazioniBackup', { attivo: c.attivo.checked, frequenza: c.frequenza.value, ora: c.ora.value, copie: c.copie.value })
+    .then(i => { mostraBackup_(i); alert(i.attivo ? 'Backup automatico attivo.' : 'Backup automatico spento.'); })
+    .catch(err => alert('Impostazioni non salvate: ' + err.message))
+    .finally(() => { btn.disabled = false; });
+});
 
 function apriModaleModifica(codice, descrizione, tipo, scortaMinima, note) {
   document.getElementById('modificaCodice').value = codice;

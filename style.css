@@ -315,12 +315,12 @@ textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 
 @media (max-width: 860px) {
   .pannelli { grid-template-columns: minmax(0, 1fr); }
   .btn-sm { min-height: 44px; font-size: 14px; }
-  .table-wrapper:has(#tabellaStorico, #tabellaBackup, #tabellaUtenti) { border: 0; background: none; box-shadow: none; overflow: visible; }
-  :is(#tabellaStorico, #tabellaBackup, #tabellaUtenti) thead { display: none; }
-  :is(#tabellaStorico, #tabellaBackup, #tabellaUtenti), :is(#tabellaStorico, #tabellaBackup, #tabellaUtenti) tbody { display: block; }
-  :is(#tabellaStorico, #tabellaBackup, #tabellaUtenti) tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; align-items: center; padding: 14px; margin-bottom: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
-  :is(#tabellaStorico, #tabellaBackup, #tabellaUtenti) :is(td, tr:hover td) { padding: 0; border: 0; background: none; text-align: left !important; font-size: 14px !important; min-width: 0; overflow-wrap: anywhere; white-space: normal !important; }
-  :is(#tabellaStorico, #tabellaBackup, #tabellaUtenti) td[colspan] { grid-column: 1 / -1; }
+  .table-wrapper:has(#tabellaStorico, #tabellaBackup, #tabellaRipristini, #tabellaUtenti) { border: 0; background: none; box-shadow: none; overflow: visible; }
+  :is(#tabellaStorico, #tabellaBackup, #tabellaRipristini, #tabellaUtenti) thead { display: none; }
+  :is(#tabellaStorico, #tabellaBackup, #tabellaRipristini, #tabellaUtenti), :is(#tabellaStorico, #tabellaBackup, #tabellaRipristini, #tabellaUtenti) tbody { display: block; }
+  :is(#tabellaStorico, #tabellaBackup, #tabellaRipristini, #tabellaUtenti) tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; align-items: center; padding: 14px; margin-bottom: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+  :is(#tabellaStorico, #tabellaBackup, #tabellaRipristini, #tabellaUtenti) :is(td, tr:hover td) { padding: 0; border: 0; background: none; text-align: left !important; font-size: 14px !important; min-width: 0; overflow-wrap: anywhere; white-space: normal !important; }
+  :is(#tabellaStorico, #tabellaBackup, #tabellaRipristini, #tabellaUtenti) td[colspan] { grid-column: 1 / -1; }
   #tabellaStorico td:nth-child(2) { text-align: right !important; }
   #tabellaStorico td:nth-child(4) { grid-column: 1 / -1; grid-row: 2; font-size: 16px !important; font-weight: 600; }
   #tabellaStorico td:nth-child(5) { text-align: right !important; }
@@ -330,9 +330,10 @@ textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 
   #tabellaStorico td:nth-child(9)::before { content: "Rimasti: "; font-family: Inter, "Segoe UI", system-ui, sans-serif; }
   #tabellaStorico td:nth-child(10) { grid-column: 1 / -1; max-width: none !important; padding-top: 8px; border-top: 1px solid var(--border); }
   #tabellaStorico td:nth-child(10) > * { font-size: 13px !important; }
-  #tabellaBackup td, #tabellaUtenti td:is(:nth-child(1), :nth-child(2), :nth-child(5)) { grid-column: 1 / -1; }
+  #tabellaRipristini td:nth-child(n+3), #tabellaBackup td, #tabellaUtenti td:is(:nth-child(1), :nth-child(2), :nth-child(5)) { grid-column: 1 / -1; }
   #tabellaBackup td:last-child, #tabellaUtenti td:last-child { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
   :is(#tabellaBackup, #tabellaUtenti) td:last-child .btn { flex: 1; }
+  #tabellaRipristini td:nth-child(3)::before { content: 'Ripristinato: '; } #tabellaRipristini td:nth-child(4)::before { content: 'Emergenza: '; }
   #tabellaUtenti td:first-child { font-size: 16px !important; font-weight: 600; }
 }
 
@@ -349,3 +350,20 @@ textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 
 @media (max-width: 860px) { .cal-prossima { gap: 16px; padding: 18px; align-items: flex-start; } .cal-prossima time { min-width: 84px; padding: 9px 8px 11px; } .cal-prossima time b { font-size: 48px; } .cal-prossima time span { font-size: 15px; } .cal-prossima p { font-size: 16px; } .cal-voce { gap: 14px; padding: 12px; } .cal-voce time { width: 70px; } .home-azioni .testata-btn { justify-content: center; flex: 1 1 100%; } }
 #btnVaiHome[hidden] { display: none; }
 @media (min-width: 861px) { body:has(.home.sopra:not([hidden])), body:has(.home.anteprima:not([hidden])) { overflow: hidden; } }
+/* Backup automatico e ripristino guidato */
+.backup-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; padding: 16px; margin-bottom: 16px; border-radius: 10px; background: var(--bg-soft); }
+.backup-auto label { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; }
+.backup-auto select, .backup-auto input[type=number] { width: 100%; }
+.backup-auto .backup-attivo { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.backup-auto .backup-attivo input { width: 18px; height: 18px; }
+.backup-auto p, .backup-auto small { grid-column: 1 / -1; margin: 0; } .backup-auto p { font-size: 14px; } .backup-auto small { color: var(--text-muted); }
+.backup-auto .errore, .rip-avviso { color: var(--red); font-weight: 600; }
+.backup-tipo { display: block; font-size: 14px; } .backup-nome { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.rip-titolo { margin: 20px 0 10px; }
+#ripCorpo p { margin: 0 0 12px; }
+.rip-confronto { width: 100%; margin-bottom: 14px; border-collapse: collapse; }
+.rip-confronto th, .rip-confronto td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--border); } .rip-confronto th[scope=row] { text-align: left; }
+.rip-confronto .diverso { font-weight: 700; color: var(--primary); }
+.rip-consenso { padding: 12px; border-radius: 9px; background: var(--bg-soft); } .rip-consenso[hidden] { display: none; }
+.rip-consenso label { display: block; margin-bottom: 8px; } .rip-consenso input { width: 100%; }
+.rip-azioni { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 16px; }

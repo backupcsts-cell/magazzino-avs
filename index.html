@@ -387,20 +387,36 @@
         <div class="admin-only" style="background:var(--bg-card); border:1px solid var(--border); padding:20px; border-radius:10px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
             <div>
-              <h4 style="color:var(--text-main);">🛡️ Punti di Ripristino Strutturali (Solo Admin)</h4>
-              <p style="color:var(--text-muted); font-size:13px;">Crea o ripristina istantaneamente uno stato del database archiviato nella cartella di Drive.</p>
+              <h4 style="color:var(--text-main);">🛡️ Backup e ripristino</h4>
+              <p style="color:var(--text-muted); font-size:13px;">Le copie automatiche si impostano qui sotto. Puoi crearne altre quando vuoi e ripristinare quella che ti serve.</p>
             </div>
-            <button id="btnCreaBackup" class="btn btn-success">🛡️ Genera Punto di Ripristino</button>
+            <button id="btnCreaBackup" class="btn btn-success">🛡️ Crea backup adesso</button>
           </div>
-          <div class="table-wrapper" style="max-height:250px; overflow-y:auto;">
+          <form id="formBackup" class="backup-auto">
+            <label class="backup-attivo"><input type="checkbox" name="attivo"> Backup automatico</label>
+            <div><label for="bkFrequenza">Frequenza</label><select id="bkFrequenza" name="frequenza"><option value="giorno">Ogni giorno</option><option value="settimana">Ogni settimana</option></select></div>
+            <div><label for="bkOra">Ora (0-23)</label><input type="number" id="bkOra" name="ora" min="0" max="23" required></div>
+            <div><label for="bkCopie">Copie automatiche da mantenere</label><input type="number" id="bkCopie" name="copie" min="2" max="90" required></div>
+            <button type="submit" class="btn btn-primary" disabled>Salva</button>
+            <p id="bkStato" role="status">Lettura delle impostazioni...</p>
+            <small>Parte entro un'ora da quella scelta, anche a PC spento; ogni settimana di lunedì. Al backup successivo le copie automatiche più vecchie oltre il numero scelto vengono messe nel cestino di Drive. Quelle create a mano si contano a parte: restano le ultime 30.</small>
+          </form>
+          <div class="table-wrapper" style="max-height:440px; overflow-y:auto;">
             <table id="tabellaBackup">
               <thead>
                 <tr>
-                  <th>Nome File Backup</th>
+                  <th>Backup</th>
                   <th>Data Creazione</th>
-                  <th style="text-align:right;">Azioni Database</th>
+                  <th style="text-align:right;">Azioni</th>
                 </tr>
               </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <h4 class="rip-titolo">Ripristini eseguiti</h4>
+          <div class="table-wrapper">
+            <table id="tabellaRipristini">
+              <thead><tr><th>Data e ora</th><th>Utente</th><th>Backup ripristinato</th><th>Copia di emergenza</th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
@@ -480,6 +496,21 @@
         </form>
       </div>
     </main>
+  </div>
+
+  <div id="modaleRipristino" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ripTitolo">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="ripTitolo">Ripristina un backup</h3>
+        <button type="button" class="modal-close" data-rip-chiudi aria-label="Chiudi">&times;</button>
+      </div>
+      <div id="ripCorpo" aria-live="polite"></div>
+      <div id="ripConsenso" class="rip-consenso" hidden><label for="ripConferma">Per sostituire i dati attuali con quelli del backup, scrivi <strong>CONFERMA</strong></label><input type="text" id="ripConferma" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+      <div class="rip-azioni">
+        <button type="button" class="btn btn-secondary" data-rip-chiudi>Annulla</button>
+        <button type="button" id="btnConfermaRipristino" class="btn btn-warning" disabled>Ripristina</button>
+      </div>
+    </div>
   </div>
 
   <div id="modaleModificaArticolo" class="modal-overlay">
