@@ -441,6 +441,10 @@ function parseDataSolaData(stringaData) {
 // Si usa il giorno inviato dal backend (alerts.oggi); se manca (backend vecchio) si calcola in Europe/Rome.
 function giornoOggi_() {
   if (localAlerts && localAlerts.oggi) return localAlerts.oggi;
+  return giornoItalia_();
+}
+/** Il giorno di adesso in Italia, anche se la pagina è aperta da ieri. */
+function giornoItalia_() {
   try {
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   } catch (e) {
@@ -1340,7 +1344,14 @@ if (formScarico) {
     document.getElementById('scaricoDestinatarioObbligo').style.display = serve ? 'inline' : 'none';
   };
   document.getElementById('scaricoCausale').addEventListener('change', function () { aggiornaDestinatario_(this.value); });
-  formScarico.addEventListener('reset', function () { scaricoScadenzaScelta_ = ''; aggiornaDestinatario_(''); });
+  // Data dello scarico: propone oggi finché l'utente non la cambia (anche se la pagina resta aperta dal giorno prima).
+  const campoData = document.getElementById('scaricoData');
+  let dataCambiata = false;
+  const proponiData_ = () => { campoData.max = giornoItalia_(); if (!dataCambiata) campoData.value = campoData.max; };
+  campoData.addEventListener('input', () => { dataCambiata = true; });
+  ['pointerenter', 'focusin'].forEach(ev => formScarico.addEventListener(ev, proponiData_));
+  proponiData_();
+  formScarico.addEventListener('reset', function () { scaricoScadenzaScelta_ = ''; aggiornaDestinatario_(''); dataCambiata = false; setTimeout(proponiData_); });
   formScarico.addEventListener('submit', function(e) {
     e.preventDefault();
     if (!/^\d+$/.test(String(document.getElementById('scaricoQuantita').value).trim())) { // v12.11: vedi Carico
@@ -1354,6 +1365,7 @@ if (formScarico) {
       codice: document.getElementById('inputScaricoCodice').value,
       lotto: document.getElementById('inputScaricoLotto').value,
       quantita: document.getElementById('scaricoQuantita').value,
+      dataScarico: dataCambiata ? campoData.value : '', // vuota = oggi, secondo il server
       causale: document.getElementById('scaricoCausale').value,
       destinatario: document.getElementById('scaricoDestinatario').value,
       note: document.getElementById('scaricoNote').value
@@ -1376,7 +1388,7 @@ if (formScarico) {
           if (res.nuoviAlerts) { localAlerts = res.nuoviAlerts; renderizzaDashboard(res.nuoviAlerts); }
           applicaFiltroGiacenzeCorrente_();
           popolaTendinaScarico(localGiacenze);
-          alert(res.giaRegistrata ? 'Questo scarico risultava già registrato: non è stato ripetuto.' : 'Scarico registrato con successo.');
+          alert(res.giaRegistrata ? 'Questo scarico risultava già registrato: non è stato ripetuto.' : 'Scarico registrato con successo' + (dati.dataScarico ? ', con data ' + formattaDataItaliana(dati.dataScarico) : '') + '.');
         }
       })
       .withFailureHandler(err => {
@@ -1539,7 +1551,7 @@ function renderizzaTabellaStorico(rows) {
     if (r.movimento === 'CARICO') coloreQta = 'var(--green)';
     
     tr.innerHTML = `
-      <td style="white-space:nowrap; font-size:12px; color:var(--text-muted);">${formattaDataOraItaliana(r.data)}</td>
+      <td style="white-space:nowrap; font-size:12px; color:var(--text-muted);">${r.dataScarico && r.dataScarico !== String(r.data).slice(0, 10) ? `<strong style="display:block; color:var(--text-main);">Uscito il ${formattaDataItaliana(r.dataScarico)}</strong>registrato ` : ''}${formattaDataOraItaliana(r.data)}</td>
       <td><span class="badge ${badgeClasse}">${escapeHtml(r.movimento)}</span></td>
       <td><strong>${escapeHtml(r.codice)}</strong></td>
       <td>${escapeHtml(r.descrizione)}</td>

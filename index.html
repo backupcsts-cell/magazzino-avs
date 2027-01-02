@@ -258,6 +258,11 @@
             <input type="number" id="scaricoQuantita" min="1" placeholder="Es. 10" required>
           </div>
           <div class="form-group">
+            <label for="scaricoData">Data dello Scarico <span style="color:var(--red);">*</span></label>
+            <input type="date" id="scaricoData" min="2000-01-01" required>
+            <small style="color:var(--text-muted);">È già la data di oggi. Cambiala se la merce è uscita in un giorno precedente.</small>
+          </div>
+          <div class="form-group">
             <label for="scaricoCausale">Causale <span style="color:var(--red);">*</span></label>
             <select id="scaricoCausale" required>
               <option value="">-- Scegli la causale --</option>
