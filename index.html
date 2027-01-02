@@ -516,7 +516,7 @@
   <div id="modaleModificaArticolo" class="modal-overlay">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>✏️ Modifica Anagrafica Articolo</h3>
+        <h3>✏️ Modifica articolo e lotto</h3>
         <button type="button" class="modal-close" id="closeModaleModifica">&times;</button>
       </div>
       <form id="formModificaArticolo" class="modern-form">
@@ -545,6 +545,18 @@
           <label>Note</label>
           <input type="text" id="modificaNote" maxlength="500" placeholder="Note facoltative">
         </div>
+        <fieldset id="modificaLottoBox" class="form-group full modifica-lotto">
+          <legend>Lotto scelto <span id="modificaLottoScadenza"></span></legend>
+          <div class="form-group">
+            <label for="modificaLotto">Numero di Lotto</label>
+            <input type="text" id="modificaLotto" maxlength="50">
+          </div>
+          <div class="form-group">
+            <label for="modificaQuantita">Quantità</label>
+            <input type="number" id="modificaQuantita" min="0" max="1000000000" step="1" required>
+          </div>
+          <small>Serve a correggere un errore o dopo un inventario. Per la merce che entra o esce usa Carico e Scarico. Il cambiamento resta scritto nello Storico.</small>
+        </fieldset>
         <div class="form-group full" style="flex-direction:row; gap:12px; justify-content:flex-end; margin-top:16px;">
           <button type="button" class="btn btn-secondary" id="btnAnnullaModaleModifica">Annulla</button>
           <button type="submit" class="btn btn-success">💾 Salva Modifiche</button>

@@ -308,7 +308,7 @@
     getDashboard: () => callApi('getDashboard'),
     eseguiCarico: (a) => callApi('eseguiCarico', { dati: a[0] }),
     eseguiScarico: (a) => callApi('eseguiScarico', { dati: a[0] }),
-    salvaModificaArticolo: (a) => callApi('salvaModificaArticolo', { codice: a[0], descrizione: a[1], tipo: a[2], scortaMinima: a[3], note: a[4] }),
+    salvaModificaArticolo: (a) => callApi('salvaModificaArticolo', { codice: a[0], descrizione: a[1], tipo: a[2], scortaMinima: a[3], note: a[4], rettifica: a[5] }),
     eliminaArticoloCompleto: (a) => callApi('eliminaArticoloCompleto', { codice: a[0] }),
     getStoricoMovimenti: (a) => callApi('getStoricoMovimenti', { query: a[0], filtroOperazione: a[1], offset: a[2], limit: a[3], ordine: a[4], ancora: a[5], dal: a[6], al: a[7] }),
     esportaGiacenzeCSV: () => callApi('esportaGiacenzeCSV'),
@@ -800,6 +800,7 @@ function renderizzaDashboard(alerts) {
   // in style.css (grid con auto-fit/minmax), che va automaticamente a capo su schermi
   // stretti; qui basta lasciare che i widget occupino la propria cella di griglia senza
   // stili inline in conflitto.
+  if (!IS_ADMIN) cardsData.shift(); // l'Operatore non vede i lotti scaduti
   cardsData.forEach(c => {
     const card = document.createElement('div');
     card.className = `widget-alert ${c.classe}${c.valore ? '' : ' zero'}`;
@@ -832,6 +833,7 @@ function renderizzaScadenzePrioritarie(alerts) {
     return;
   }
   box.style.display = 'block';
+  box.querySelector('h3').textContent = IS_ADMIN ? 'Da usare per primi e scaduti' : 'Da usare per primi';
   container.innerHTML = '';
 
   function rigaBox_(g, etichetta, testoGiorni) {
@@ -1001,6 +1003,7 @@ function renderizzaTabellaGiacenze(elenco, alerts) {
     tr.dataset.tipo = g.tipo;
     tr.dataset.lotto = g.lotto || '';
     tr.dataset.scadenza = g.scadenza || '';
+    tr.dataset.quantita = g.quantita || 0;
     tr.dataset.scortaMinima = Number(g.scortaMinima || 0);
     tr.dataset.note = g.note || '';
     if (g.esaurito) tr.dataset.esaurito = '1'; // v12.10
@@ -1050,7 +1053,7 @@ if (tabellaGiacenzeBody) {
     const d = tr.dataset;
     switch (btn.dataset.action) {
       case 'modifica':
-        apriModaleModifica(d.codice, d.descrizione, d.tipo, d.scortaMinima, d.noteProdotto);
+        apriModaleModifica(d.codice, d.descrizione, d.tipo, d.scortaMinima, d.noteProdotto, d.esaurito ? null : { lotto: d.lotto, scadenza: d.scadenza, quantitaAttesa: Number(d.quantita) });
         break;
       case 'elimina':
         eseguiEliminaArticolo(d.codice, d.descrizione);
@@ -1098,7 +1101,7 @@ function renderizzaRiepilogo_() {
   let pezzi = 0;
   localGiacenze.forEach(g => { const q = Number(g.quantita) || 0; pezzi += q; perTipo[g.tipo || 'Varie'] = (perTipo[g.tipo || 'Varie'] || 0) + q; });
   const articoli = new Set(localGiacenze.map(g => g.codice)).size;
-  numeri.innerHTML = [['Articoli', articoli, localEsauriti.length ? localEsauriti.length + (localEsauriti.length === 1 ? ' esaurito' : ' esauriti') : 'Tutti disponibili'], ['Lotti', localGiacenze.length, 'Presenti ora'], ['Pezzi', pezzi, 'In totale']]
+  numeri.innerHTML = [['Articoli', articoli, localEsauriti.length ? localEsauriti.length + (localEsauriti.length === 1 ? ' esaurito' : ' esauriti') : IS_ADMIN ? 'Tutti disponibili' : 'Disponibili ora'], ['Lotti', localGiacenze.length, 'Presenti ora']]
     .map(n => `<div class="widget-alert"><div class="num">${it(n[1])}</div><div class="label">${n[0]}</div><div class="label descr">${n[2]}</div></div>`).join('');
   const tipi = Object.keys(perTipo).sort((a, b) => perTipo[b] - perTipo[a]);
   box.style.display = pezzi ? 'block' : 'none';
@@ -1378,7 +1381,7 @@ if (formScarico) {
       })
       .withFailureHandler(err => {
         btn.disabled = false; btn.textContent = '📤 Conferma Scarico Merci';
-        alert('Errore durante lo scarico: ' + err.message);
+        alert(/^Scarico NON/.test(err.message) ? '⚠️ ' + err.message : 'Errore durante lo scarico: ' + err.message);
       })
       .eseguiScarico(dati);
     invia();
@@ -1795,7 +1798,14 @@ formBackup_.addEventListener('submit', e => {
     .finally(() => { btn.disabled = false; });
 });
 
-function apriModaleModifica(codice, descrizione, tipo, scortaMinima, note) {
+let lottoInModifica_ = null; // riga di giacenza aperta nella finestra; null per gli articoli esauriti
+function apriModaleModifica(codice, descrizione, tipo, scortaMinima, note, lotto) {
+  lottoInModifica_ = lotto || null;
+  document.getElementById('modificaLottoBox').hidden = !lotto;
+  document.getElementById('modificaLottoBox').disabled = !lotto;
+  document.getElementById('modificaLotto').value = lotto ? lotto.lotto : '';
+  document.getElementById('modificaQuantita').value = lotto ? lotto.quantitaAttesa : '';
+  document.getElementById('modificaLottoScadenza').textContent = lotto && lotto.scadenza ? '(scadenza ' + formattaDataItaliana(lotto.scadenza) + ')' : '';
   document.getElementById('modificaCodice').value = codice;
   document.getElementById('modificaDescrizione').value = descrizione;
   document.getElementById('modificaTipo').value = tipo;
@@ -1826,6 +1836,15 @@ if (formModifica) {
     const tipo = document.getElementById('modificaTipo').value;
     const scortaMinima = document.getElementById('modificaScortaMinima').value;
     const note = document.getElementById('modificaNote').value;
+    let rettifica;
+    if (lottoInModifica_) {
+      const nuovoLotto = document.getElementById('modificaLotto').value.trim().toUpperCase(), nuovaQuantita = document.getElementById('modificaQuantita').value.trim();
+      if (!/^\d+$/.test(nuovaQuantita)) { alert('La quantità deve essere un numero intero, da 0 in su.'); return; }
+      if (nuovoLotto !== lottoInModifica_.lotto.trim().toUpperCase() || Number(nuovaQuantita) !== lottoInModifica_.quantitaAttesa) {
+        if (Number(nuovaQuantita) === 0 && !confirm('Con quantità 0 questo lotto viene tolto dalle giacenze. Confermi?')) return;
+        rettifica = Object.assign({ nuovoLotto: nuovoLotto, nuovaQuantita: nuovaQuantita }, lottoInModifica_);
+      }
+    }
     const btnSalva = this.querySelector('button[type=submit]');
     if (btnSalva) btnSalva.disabled = true; // v12.4: evita il doppio invio (due righe MODIFICA nello Storico)
     const riabilita = () => { if (btnSalva) btnSalva.disabled = false; };
@@ -1849,7 +1868,7 @@ if (formModifica) {
         }
       })
       .withFailureHandler(err => { riabilita(); alert('Errore: ' + err.message); })
-      .salvaModificaArticolo(codice, descrizione, tipo, scortaMinima, note);
+      .salvaModificaArticolo(codice, descrizione, tipo, scortaMinima, note, rettifica);
   });
 }
 

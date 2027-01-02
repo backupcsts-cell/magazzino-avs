@@ -230,9 +230,9 @@ input:focus, select:focus { outline: none; border-color: var(--primary); box-sha
 .testata-btn { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #fff; color: hsl(var(--h) var(--s) 25%); font-size: 15px; font-weight: 600; cursor: pointer; }
 .testata-btn:hover { background: hsl(var(--h) 40% 92%); }
 .testata-btn:focus-visible { outline-color: #fff; }
-.cruscotto { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 16px; }
+.cruscotto { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
 .cruscotto > div { display: contents; }
-.cruscotto .widget-alert { padding: 14px 16px; box-shadow: none; }
+.cruscotto .widget-alert { flex: 1 1 15%; min-width: 0; padding: 14px 16px; box-shadow: none; }
 .cruscotto .num { font-size: 29px; }
 .cruscotto .label { font-weight: 600; color: var(--text-main); }
 .cruscotto .descr { font-size: 12px; font-weight: 400; color: var(--text-muted); }
@@ -245,7 +245,7 @@ input:focus, select:focus { outline: none; border-color: var(--primary); box-sha
 .barra-giacenze { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 14px 0 12px; }
 .barra-giacenze input { flex: 1 1 240px; max-width: 420px; }
 .barra-stampe { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; } .barra-stampe .btn { min-height: 44px; }
-@media (max-width: 1180px) { .cruscotto { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 1180px) { .cruscotto .widget-alert { flex-basis: 30%; } }
 @media (max-width: 860px) {
   .testata { padding: 18px; gap: 12px; } .testata-logo { width: 34px; height: 34px; } #tab-dashboard .testata h2 { font-size: 19px; }
   .testata-testo { flex: 1; } .testata-azioni { width: 100%; margin: 0; } .testata-btn { flex: 1; justify-content: center; padding: 0 8px; }
@@ -367,3 +367,10 @@ textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 
 .rip-consenso { padding: 12px; border-radius: 9px; background: var(--bg-soft); } .rip-consenso[hidden] { display: none; }
 .rip-consenso label { display: block; margin-bottom: 8px; } .rip-consenso input { width: 100%; }
 .rip-azioni { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+/* Correzione di lotto e quantità (Amministratore) */
+.modifica-lotto { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; min-width: 0; }
+.modifica-lotto[hidden] { display: none; }
+.modifica-lotto legend { padding: 0 6px; font-weight: 600; color: var(--text-main); }
+.modifica-lotto small { grid-column: 1 / -1; color: var(--text-muted); }
+@media (max-width: 480px) { .modifica-lotto { grid-template-columns: 1fr; } }
